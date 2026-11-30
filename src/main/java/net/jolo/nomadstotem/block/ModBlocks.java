@@ -1,15 +1,11 @@
 package net.jolo.nomadstotem.block;
 
 import net.jolo.nomadstotem.NomadsTotem;
-import net.jolo.nomadstotem.block.custom.MagicBlock;
-import net.jolo.nomadstotem.block.custom.PedestalBlock;
+import net.jolo.nomadstotem.block.custom.TotemBlock;
 import net.jolo.nomadstotem.item.ModItems;
-import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.DropExperienceBlock;
-import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredBlock;
@@ -27,11 +23,8 @@ public class ModBlocks {
      */
 
     //Custom Blocks
-    public static final DeferredBlock<Block> MAGIC_BLOCK = registerBlock("magic_block",
-            () -> new MagicBlock(BlockBehaviour.Properties.of().strength(2f).noLootTable().randomTicks()));
-
-    public static final DeferredBlock<Block> PEDESTAL = registerBlock("pedestal",
-            () -> new PedestalBlock(BlockBehaviour.Properties.of().noOcclusion()));
+    public static final DeferredBlock<Block> TOTEM = registerBlock("totem",
+            () -> new TotemBlock(BlockBehaviour.Properties.of().noOcclusion()));
 
     private static <T extends Block> DeferredBlock<T> registerBlock(String name, Supplier<T> block) {
         DeferredBlock<T> toReturn = BLOCKS.register(name, block);

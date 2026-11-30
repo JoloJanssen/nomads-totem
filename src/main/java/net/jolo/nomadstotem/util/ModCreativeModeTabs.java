@@ -5,7 +5,6 @@ import net.jolo.nomadstotem.block.ModBlocks;
 import net.jolo.nomadstotem.item.ModItems;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
@@ -24,8 +23,7 @@ public class ModCreativeModeTabs {
                     .displayItems((itemDisplayParameters, output) -> {
                         output.accept(ModItems.BISMUTH);
                         output.accept(ModItems.RAW_BISMUTH);
-                        output.accept(ModBlocks.MAGIC_BLOCK);
-                        output.accept(ModBlocks.PEDESTAL);
+                        output.accept(ModBlocks.TOTEM);
                     })
                     .build());
 

@@ -1,7 +1,7 @@
 package net.jolo.nomadstotem.block.custom;
 
 import com.mojang.serialization.MapCodec;
-import net.jolo.NeoForgeTest.block.entity.PedestalBlockEntity;
+import net.jolo.nomadstotem.block.entity.TotemBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -22,11 +22,11 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
-public class PedestalBlock extends BaseEntityBlock {
+public class TotemBlock extends BaseEntityBlock {
     public static final VoxelShape SHAPE = Block.box(2,0,2,14,13,14);
-    public static final MapCodec<PedestalBlock> CODEC = simpleCodec(PedestalBlock::new);
+    public static final MapCodec<TotemBlock> CODEC = simpleCodec(TotemBlock::new);
 
-    public PedestalBlock(Properties properties) {
+    public TotemBlock(Properties properties) {
         super(properties);
     }
 
@@ -49,15 +49,15 @@ public class PedestalBlock extends BaseEntityBlock {
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new PedestalBlockEntity(pos, state);
+        return new TotemBlockEntity(pos, state);
     }
 
     //Triggered when block is removed (This format is primarily for blocks with an Inventory)
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if(state.getBlock() != newState.getBlock()) {
-            if(level.getBlockEntity(pos) instanceof PedestalBlockEntity pedestalBlockEntity) {
-                pedestalBlockEntity.drops();
+            if(level.getBlockEntity(pos) instanceof TotemBlockEntity totemBlockEntity) {
+                totemBlockEntity.drops();
                 level.updateNeighbourForOutputSignal(pos,this);
             }
         }
@@ -67,16 +67,16 @@ public class PedestalBlock extends BaseEntityBlock {
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                               Player player, InteractionHand hand, BlockHitResult hitResult) {
-        if(level.getBlockEntity(pos) instanceof PedestalBlockEntity pedestalBlockEntity) {
-            if (pedestalBlockEntity.inventory.getStackInSlot(0).isEmpty() && !stack.isEmpty()) {
-                pedestalBlockEntity.inventory.insertItem(0, stack.copy(), false);
+        if(level.getBlockEntity(pos) instanceof TotemBlockEntity totemBlockEntity) {
+            if (totemBlockEntity.inventory.getStackInSlot(0).isEmpty() && !stack.isEmpty()) {
+                totemBlockEntity.inventory.insertItem(0, stack.copy(), false);
                 stack.shrink(1);
                 level.playSound(player, pos, SoundEvents.ITEM_PICKUP, SoundSource.BLOCKS, 1f, 2f);
             }
             else if (stack.isEmpty()) {
-                ItemStack stackOnPedestal = pedestalBlockEntity.inventory.extractItem(0, 1, false);
+                ItemStack stackOnPedestal = totemBlockEntity.inventory.extractItem(0, 1, false);
                 player.setItemInHand(InteractionHand.MAIN_HAND, stackOnPedestal);
-                pedestalBlockEntity.clearContents();
+                totemBlockEntity.clearContents();
                 level.playSound(player, pos, SoundEvents.ITEM_PICKUP, SoundSource.BLOCKS, 1f, 1f);
             }
         }
@@ -87,9 +87,9 @@ public class PedestalBlock extends BaseEntityBlock {
     @Override
     public void stepOn(Level level, BlockPos pos, BlockState state, Entity entity) {
         if (!level.isClientSide() && entity instanceof Player) {
-            if (level.getBlockEntity(pos) instanceof PedestalBlockEntity pedestalBlockEntity) {
-                    pedestalBlockEntity.energy++;
-                    pedestalBlockEntity.setChanged();
+            if (level.getBlockEntity(pos) instanceof TotemBlockEntity totemBlockEntity) {
+                    totemBlockEntity.totem_wrath++;
+                    totemBlockEntity.setChanged();
 
                     level.setBlock(pos, state, 3);
             }

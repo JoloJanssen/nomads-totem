@@ -1,6 +1,6 @@
 package net.jolo.nomadstotem.block.entity;
 
-import net.jolo.NeoForgeTest.component.ModDataComponents;
+import net.jolo.nomadstotem.component.ModDataComponents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentMap;
@@ -16,7 +16,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
 
-public class PedestalBlockEntity extends BlockEntity {
+public class TotemBlockEntity extends BlockEntity {
     public final ItemStackHandler inventory = new ItemStackHandler(1) {
         //Limit stacksize to 1 per slot
         @Override
@@ -33,9 +33,12 @@ public class PedestalBlockEntity extends BlockEntity {
             }
         }
     };
-    public float energy = 0;
+    public float totem_wrath = 0;
+    public float totem_favour = 0;
+    public float totem_taint = 0;
 
-    public PedestalBlockEntity(BlockPos pos, BlockState blockState) {
+
+    public TotemBlockEntity(BlockPos pos, BlockState blockState) {
         super(ModBlockEntities.PEDESTAL_BE.get(), pos, blockState);
     }
 
@@ -57,14 +60,18 @@ public class PedestalBlockEntity extends BlockEntity {
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         tag.put("inventory", inventory.serializeNBT(registries));
-        tag.putFloat("energy", energy);
+        tag.putFloat("totem_wrath", totem_wrath);
+        tag.putFloat("totem_favour", totem_favour);
+        tag.putFloat("totem_taint", totem_taint);
     }
 
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         inventory.deserializeNBT(registries, tag.getCompound("inventory"));
-        energy = tag.getFloat("energy");
+        totem_wrath = tag.getFloat("totem_wrath");
+        totem_favour = tag.getFloat("totem_favour");
+        totem_taint = tag.getFloat("totem_taint");
     }
 
     @Nullable
@@ -78,17 +85,21 @@ public class PedestalBlockEntity extends BlockEntity {
         return saveWithFullMetadata(registries);
     }
 
-    // 1. Wordt aangeroepen wanneer het blok wordt geplaatst met een ItemStack
+    //Data from itemstack to blockstate
     @Override
     protected void applyImplicitComponents(DataComponentInput input) {
         super.applyImplicitComponents(input);
-        this.energy = input.getOrDefault(ModDataComponents.ENERGY.get(), 0).floatValue();
+        this.totem_wrath = input.getOrDefault(ModDataComponents.TOTEM_WRATH.get(), 0).floatValue();
+        this.totem_favour = input.getOrDefault(ModDataComponents.TOTEM_FAVOUR.get(), 0).floatValue();
+        this.totem_taint = input.getOrDefault(ModDataComponents.TOTEM_TAINT.get(), 0).floatValue();
     }
 
-    // 2. Wordt aangeroepen wanneer de loot table de data naar het item kopieert
+    //Data from blockstate to itemstack
     @Override
     protected void collectImplicitComponents(DataComponentMap.Builder components) {
         super.collectImplicitComponents(components);
-        components.set(ModDataComponents.ENERGY.get(), this.energy);
+        components.set(ModDataComponents.TOTEM_WRATH.get(), this.totem_wrath);
+        components.set(ModDataComponents.TOTEM_FAVOUR.get(), this.totem_favour);
+        components.set(ModDataComponents.TOTEM_TAINT.get(), this.totem_taint);
     }
 }
