@@ -39,7 +39,7 @@ public class TotemBlockEntity extends BlockEntity {
 
 
     public TotemBlockEntity(BlockPos pos, BlockState blockState) {
-        super(ModBlockEntities.PEDESTAL_BE.get(), pos, blockState);
+        super(ModBlockEntities.TOTEM_BE.get(), pos, blockState);
     }
 
     public void clearContents() {

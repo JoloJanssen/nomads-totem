@@ -1,11 +1,13 @@
 package net.jolo.nomadstotem.block.custom;
 
 import com.mojang.serialization.MapCodec;
+import net.jolo.nomadstotem.NomadsTotem;
 import net.jolo.nomadstotem.block.entity.TotemBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -67,6 +69,7 @@ public class TotemBlock extends BaseEntityBlock {
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                               Player player, InteractionHand hand, BlockHitResult hitResult) {
+        NomadsTotem.LOGGER.info("HELLO FROM TOTEMBLOCK USE ITEM ON");
         if(level.getBlockEntity(pos) instanceof TotemBlockEntity totemBlockEntity) {
             if (totemBlockEntity.inventory.getStackInSlot(0).isEmpty() && !stack.isEmpty()) {
                 totemBlockEntity.inventory.insertItem(0, stack.copy(), false);
@@ -82,6 +85,14 @@ public class TotemBlock extends BaseEntityBlock {
         }
 
         return ItemInteractionResult.SUCCESS;
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
+                                               Player player, BlockHitResult hitResult) {
+        NomadsTotem.LOGGER.info("HELLO FROM TOTEMBLOCK USE WITHOUT ITEM");
+
+        return InteractionResult.SUCCESS;
     }
 
     @Override
