@@ -16,13 +16,11 @@ public class ModCreativeModeTabs {
     public static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TAB =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, NomadsTotem.MOD_ID);
 
-    public static final Supplier<CreativeModeTab> BISMUTH_ITEM_TAB = CREATIVE_MODE_TAB.register("bismuth_item_tab",
+    public static final Supplier<CreativeModeTab> BISMUTH_ITEM_TAB = CREATIVE_MODE_TAB.register("nomad_item_tab",
             () -> CreativeModeTab.builder()
-                    .icon(() -> new ItemStack(ModItems.BISMUTH.get()))
-                    .title(Component.translatable("creativetab.nomadstotem.bismuth_items"))
+                    .icon(() -> new ItemStack(ModBlocks.TOTEM.asItem()))
+                    .title(Component.translatable("creativetab.nomadstotem.nomad_items"))
                     .displayItems((itemDisplayParameters, output) -> {
-                        output.accept(ModItems.BISMUTH);
-                        output.accept(ModItems.RAW_BISMUTH);
                         output.accept(ModBlocks.TOTEM);
                     })
                     .build());

@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "nomadstotem:totem_block",
+          "functions": [
+            {
+              "function": "minecraft:copy_components",
+              "source": "block_entity",
+              "include": [
+                "nomadstotem:totem_wrath",
+                "nomadstotem:totem_favour",
+                "nomadstotem:totem_taint"
+
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "random_sequence": "nomadstotem:blocks/totem_block"
+}

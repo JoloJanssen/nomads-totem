@@ -1,11 +1,15 @@
 package net.jolo.nomadstotem;
 
+import net.jolo.nomadstotem.block.ModBlocks;
+import net.jolo.nomadstotem.block.entity.ModBlockEntities;
+import net.jolo.nomadstotem.data.ModDataAttatchments;
+import net.jolo.nomadstotem.data.ModDataComponents;
+import net.jolo.nomadstotem.item.ModItems;
+import net.jolo.nomadstotem.util.ModCreativeModeTabs;
 import org.slf4j.Logger;
 
 import com.mojang.logging.LogUtils;
 
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.world.level.block.Blocks;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.Mod;
@@ -33,7 +37,18 @@ public class NomadsTotem {
         // Do not add this line if there are no @SubscribeEvent-annotated functions in this class, like onServerStarting() below.
         NeoForge.EVENT_BUS.register(this);
 
+        //Registering Creative Tabs
+        ModCreativeModeTabs.register(modEventBus);
 
+        //Registering Items & Blocks
+        ModItems.register(modEventBus);
+        ModBlocks.register(modEventBus);
+
+        //Registering Custom Data
+        ModDataComponents.register(modEventBus);
+        ModDataAttatchments.register(modEventBus);
+
+        ModBlockEntities.register(modEventBus);
 
         // Register the item to a creative tab
         modEventBus.addListener(this::addCreative);

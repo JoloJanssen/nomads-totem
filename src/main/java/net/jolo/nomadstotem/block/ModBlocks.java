@@ -23,7 +23,7 @@ public class ModBlocks {
      */
 
     //Custom Blocks
-    public static final DeferredBlock<Block> TOTEM = registerBlock("totem",
+    public static final DeferredBlock<Block> TOTEM = registerBlock("totem_block",
             () -> new TotemBlock(BlockBehaviour.Properties.of().noOcclusion()));
 
     private static <T extends Block> DeferredBlock<T> registerBlock(String name, Supplier<T> block) {

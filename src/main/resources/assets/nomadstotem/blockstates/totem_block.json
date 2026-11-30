@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "nomadstotem:block/totem_block"
+    }
+  }
+}

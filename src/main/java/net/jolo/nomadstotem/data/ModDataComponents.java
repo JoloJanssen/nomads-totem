@@ -1,4 +1,4 @@
-package net.jolo.nomadstotem.component;
+package net.jolo.nomadstotem.data;
 
 import com.mojang.serialization.Codec;
 import net.jolo.nomadstotem.NomadsTotem;
@@ -20,8 +20,6 @@ public class ModDataComponents {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Float>> TOTEM_FAVOUR = register("totem_favour",
             builder -> builder.persistent(Codec.FLOAT));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Float>> TOTEM_TAINT = register("totem_taint",
-            builder -> builder.persistent(Codec.FLOAT));
-    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Float>> PLAYER_WRATH = register("player_wrath",
             builder -> builder.persistent(Codec.FLOAT));
 
     //Helper Methods
