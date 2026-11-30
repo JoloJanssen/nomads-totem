@@ -39,14 +39,14 @@ displayName="${mod_name}" #mandatory
 #logoFile="examplemod.png" #optional
 
 # A text field displayed in the mod UI
-#credits="" #optional
+credits="Jolo & Sage" #optional
 
 # The authors of the mod, displayed in the mod UI (optional)
-#authors=""
+authors="Jolo"
 
 # The description text for the mod (multi line!) (#mandatory)
 description='''
-Example mod description.
+Nomads totem forces players to regularly move and settle, through the use of a totem.
 '''
 
 # The [[mixins]] block allows you to declare your mixin config to FML so that it gets loaded.
