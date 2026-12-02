@@ -13,8 +13,11 @@
               "source": "block_entity",
               "include": [
                 "nomadstotem:totem_wrath",
+                "nomadstotem:max_totem_wrath",
                 "nomadstotem:totem_favour",
-                "nomadstotem:totem_taint"
+                "nomadstotem:totem_taint",
+                "nomadstotem:players",
+                "nomadstotem:settles"
 
               ]
             }

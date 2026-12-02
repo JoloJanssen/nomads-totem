@@ -1,10 +1,14 @@
 package net.jolo.nomadstotem.block.entity;
 
+import net.jolo.nomadstotem.NomadsTotem;
 import net.jolo.nomadstotem.data.ModDataComponents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -12,10 +16,17 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
 public class TotemBlockEntity extends BlockEntity {
-    public float totem_wrath = 0;
-    public float totem_favour = 0;
-    public float totem_taint = 0;
+    public List<GlobalPos> settles = new ArrayList<>();
+    public final List<UUID> players = new ArrayList<>();
+    public int totem_wrath = 0;
+    public int max_totem_wrath = 0;
+    public double totem_favour = 0;
+    public double totem_taint = 0;
 
     public TotemBlockEntity(BlockPos pos, BlockState blockState) {
         super(ModBlockEntities.TOTEM_BE.get(), pos, blockState);
@@ -24,17 +35,35 @@ public class TotemBlockEntity extends BlockEntity {
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
-        tag.putFloat("totem_wrath", totem_wrath);
-        tag.putFloat("totem_favour", totem_favour);
-        tag.putFloat("totem_taint", totem_taint);
+        tag.putInt("totem_wrath", totem_wrath);
+        tag.putInt("max_totem_wrath", max_totem_wrath);
+        tag.putDouble("totem_favour", totem_favour);
+        tag.putDouble("totem_taint", totem_taint);
+        GlobalPos.CODEC.listOf()
+                .encodeStart(NbtOps.INSTANCE, this.settles)
+                .ifSuccess(nbt -> tag.put("settles", nbt));
+        UUIDUtil.CODEC.listOf()
+                .encodeStart(NbtOps.INSTANCE, this.players)
+                .ifSuccess(nbt -> tag.put("players", nbt))
+                .ifError(err -> NomadsTotem.LOGGER.error("Failed to save players: {}", err.message()));
+
     }
 
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        totem_wrath = tag.getFloat("totem_wrath");
-        totem_favour = tag.getFloat("totem_favour");
-        totem_taint = tag.getFloat("totem_taint");
+        totem_wrath = tag.getInt("totem_wrath");
+        max_totem_wrath = tag.getInt("max_totem_wrath");
+        totem_favour = tag.getDouble("totem_favour");
+        totem_taint = tag.getDouble("totem_taint");
+        GlobalPos.CODEC.listOf()
+                .parse(NbtOps.INSTANCE, tag.get("settles"))
+                .ifSuccess(list -> this.settles = new ArrayList<>(list));
+        players.clear();
+        UUIDUtil.CODEC.listOf()
+                .parse(NbtOps.INSTANCE, tag.get("players"))
+                .ifSuccess(players::addAll)
+                .ifError(err -> NomadsTotem.LOGGER.error("Failed to load players: {}", err.message()));
     }
 
     @Nullable
@@ -52,9 +81,16 @@ public class TotemBlockEntity extends BlockEntity {
     @Override
     protected void applyImplicitComponents(DataComponentInput input) {
         super.applyImplicitComponents(input);
-        this.totem_wrath = input.getOrDefault(ModDataComponents.TOTEM_WRATH.get(), 0).floatValue();
-        this.totem_favour = input.getOrDefault(ModDataComponents.TOTEM_FAVOUR.get(), 0).floatValue();
-        this.totem_taint = input.getOrDefault(ModDataComponents.TOTEM_TAINT.get(), 0).floatValue();
+        this.totem_wrath = input.getOrDefault(ModDataComponents.TOTEM_WRATH.get(), 0);
+        this.max_totem_wrath = input.getOrDefault(ModDataComponents.MAX_TOTEM_WRATH.get(), 0);
+        this.totem_favour = input.getOrDefault(ModDataComponents.TOTEM_FAVOUR.get(), 0).doubleValue();
+        this.totem_taint = input.getOrDefault(ModDataComponents.TOTEM_TAINT.get(), 0).doubleValue();
+        this.settles = input.getOrDefault(ModDataComponents.SETTLES.get(), settles);
+        List<UUID> stored = input.getOrDefault(ModDataComponents.PLAYERS.get(), players);
+        if (stored != null) {
+            this.players.clear();
+            this.players.addAll(stored);
+        }
     }
 
     //Data from blockstate to itemstack
@@ -62,7 +98,10 @@ public class TotemBlockEntity extends BlockEntity {
     protected void collectImplicitComponents(DataComponentMap.Builder components) {
         super.collectImplicitComponents(components);
         components.set(ModDataComponents.TOTEM_WRATH.get(), this.totem_wrath);
+        components.set(ModDataComponents.MAX_TOTEM_WRATH.get(), this.max_totem_wrath);
         components.set(ModDataComponents.TOTEM_FAVOUR.get(), this.totem_favour);
         components.set(ModDataComponents.TOTEM_TAINT.get(), this.totem_taint);
+        components.set(ModDataComponents.SETTLES.get(), this.settles);
+        components.set(ModDataComponents.PLAYERS.get(), List.copyOf(this.players));
     }
 }

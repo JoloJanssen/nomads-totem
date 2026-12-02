@@ -2,12 +2,18 @@ package net.jolo.nomadstotem.data;
 
 import com.mojang.serialization.Codec;
 import net.jolo.nomadstotem.NomadsTotem;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
+import java.util.List;
+import java.util.UUID;
 import java.util.function.UnaryOperator;
 
 public class ModDataComponents {
@@ -15,12 +21,26 @@ public class ModDataComponents {
             DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE,NomadsTotem.MOD_ID);
 
     //Block Pos Data Component
-    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Float>> TOTEM_WRATH = register("totem_wrath",
-            builder -> builder.persistent(Codec.FLOAT));
-    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Float>> TOTEM_FAVOUR = register("totem_favour",
-            builder -> builder.persistent(Codec.FLOAT));
-    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Float>> TOTEM_TAINT = register("totem_taint",
-            builder -> builder.persistent(Codec.FLOAT));
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> TOTEM_WRATH = register("totem_wrath",
+            builder -> builder.persistent(Codec.INT));
+public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> MAX_TOTEM_WRATH = register("max_totem_wrath",
+            builder -> builder.persistent(Codec.INT));
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Double>> TOTEM_FAVOUR = register("totem_favour",
+            builder -> builder.persistent(Codec.DOUBLE));
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Double>> TOTEM_TAINT = register("totem_taint",
+            builder -> builder.persistent(Codec.DOUBLE));;
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<List<GlobalPos>>> SETTLES = register("settles",
+            builder -> builder
+                    .persistent(GlobalPos.CODEC.listOf())
+                    .networkSynchronized(GlobalPos.STREAM_CODEC.apply(ByteBufCodecs.list()))
+                    .cacheEncoding()
+    );
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<List<UUID>>> PLAYERS = register("players",
+            builder -> builder
+                    .persistent(UUIDUtil.CODEC.listOf())
+                    .networkSynchronized(UUIDUtil.STREAM_CODEC.apply(ByteBufCodecs.list()))
+                    .cacheEncoding()
+    );
 
     //Helper Methods
     private static <T>DeferredHolder<DataComponentType<?>,DataComponentType<T>> register(String name,
