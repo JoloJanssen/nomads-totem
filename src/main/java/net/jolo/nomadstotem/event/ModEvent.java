@@ -9,7 +9,7 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 @EventBusSubscriber(modid = NomadsTotem.MOD_ID)
 public class ModEvent {
-    private static final int INTERVAL = 1; // ticks between check (20 = once per second) Set INTERVAL to 100 for release
+    private static final int INTERVAL = 100; // ticks between check (20 = once per second) Set INTERVAL to 100 for release
 
     @SubscribeEvent
     public static void onPlayerTick(PlayerTickEvent.Post event) {

@@ -23,7 +23,7 @@ public class ModDataComponents {
     //Block Pos Data Component
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> TOTEM_WRATH = register("totem_wrath",
             builder -> builder.persistent(Codec.INT));
-public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> MAX_TOTEM_WRATH = register("max_totem_wrath",
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> MAX_TOTEM_WRATH = register("max_totem_wrath",
             builder -> builder.persistent(Codec.INT));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Double>> TOTEM_FAVOUR = register("totem_favour",
             builder -> builder.persistent(Codec.DOUBLE));

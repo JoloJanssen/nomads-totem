@@ -1,6 +1,7 @@
 package net.jolo.nomadstotem.block.entity;
 
 import net.jolo.nomadstotem.NomadsTotem;
+import net.jolo.nomadstotem.block.custom.TotemBlock;
 import net.jolo.nomadstotem.data.ModDataComponents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -12,8 +13,13 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -27,9 +33,22 @@ public class TotemBlockEntity extends BlockEntity {
     public int max_totem_wrath = 0;
     public double totem_favour = 0;
     public double totem_taint = 0;
+    private static final int INTERVAL = 40;
+    private static final int RADIUS = 8;
 
     public TotemBlockEntity(BlockPos pos, BlockState blockState) {
         super(ModBlockEntities.TOTEM_BE.get(), pos, blockState);
+    }
+
+    public static void serverTick(Level level, BlockPos pos, BlockState state, TotemBlockEntity be) {
+        // Stagger by position so multiple blocks don't all fire on the same tick
+        if (Math.floorMod(level.getGameTime() + pos.hashCode(), INTERVAL) != 0) return;
+        NomadsTotem.LOGGER.info("Tick?");
+
+        AABB area = new AABB(pos).inflate(RADIUS);
+        for (Player player : level.getEntitiesOfClass(Player.class, area)) {
+            player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 100, 0, true, true));
+        }
     }
 
     @Override
