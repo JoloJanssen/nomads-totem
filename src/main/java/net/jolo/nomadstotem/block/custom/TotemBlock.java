@@ -8,7 +8,9 @@ import net.jolo.nomadstotem.block.entity.ModBlockEntities;
 import net.jolo.nomadstotem.block.entity.TotemBlockEntity;
 import net.jolo.nomadstotem.data.ModDataAttatchments;
 import net.jolo.nomadstotem.data.ModDataComponents;
+import net.jolo.nomadstotem.item.ModItems;
 import net.jolo.nomadstotem.util.LootTables;
+import net.jolo.nomadstotem.util.ModTags;
 import net.minecraft.Util;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
@@ -67,10 +69,6 @@ import java.util.UUID;
 public class TotemBlock extends BaseEntityBlock {
     public static final VoxelShape SHAPE = Block.box(2,0,2,14,13,14);
     public static final MapCodec<TotemBlock> CODEC = simpleCodec(TotemBlock::new);
-    private static final List<Item> UPGRADE_ITEMS =
-            List.of(
-                    Items.DIAMOND, Items.NETHERITE_INGOT, Items.DRAGON_EGG
-            );
 
     private static final List<Item> SPECIAL_REWARDS =
             List.of(
@@ -116,52 +114,171 @@ public class TotemBlock extends BaseEntityBlock {
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                               Player player, InteractionHand hand, BlockHitResult hitResult) {
-        if (level.getBlockEntity(pos) instanceof TotemBlockEntity totemBlockEntity) {
-            if (!UPGRADE_ITEMS.contains(stack.getItem())) {
-                //Feedback effects
-                level.playSound(player, pos, SoundEvents.ITEM_PICKUP, SoundSource.BLOCKS, 1f, 1f);
-                if (!level.isClientSide()) {
-                    //New Settle?
-                    GlobalPos newGlobalPos = GlobalPos.of(level.dimension(), pos);
-                    List<GlobalPos> currentGlobalPos = new ArrayList<>(List.copyOf(totemBlockEntity.settles));
-                    if (!currentGlobalPos.contains(newGlobalPos)) {
-                        //Settling Code
-                        settle(level, totemBlockEntity, player, currentGlobalPos, newGlobalPos);
-                    }
+        if (!level.isClientSide()) {
+            if (level.getBlockEntity(pos) instanceof TotemBlockEntity totemBlockEntity) {
+                if (!stack.is(ModTags.TOTEM_INTERACT_ITEMS)) {
+                    //Feedback effects
+                    level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.BLOCKS, 1f, 1f);
+                    if (!level.isClientSide()) {
+                        //New Settle?
+                        GlobalPos newGlobalPos = GlobalPos.of(level.dimension(), pos);
+                        List<GlobalPos> currentGlobalPos = new ArrayList<>(List.copyOf(totemBlockEntity.settles));
+                        if (!currentGlobalPos.contains(newGlobalPos)) {
+                            //Settling Code
+                            settle(level, totemBlockEntity, player, currentGlobalPos, newGlobalPos);
+                        }
 
-                    //Add to Tribe
-                    if (!totemBlockEntity.players.contains(player.getUUID())) {
-                        totemBlockEntity.players.add(player.getUUID());
-                        totemBlockEntity.max_totem_wrath = totemBlockEntity.max_totem_wrath + Config.TOTEM_STORAGE.getAsInt();
-                        for (UUID uuid: totemBlockEntity.players) {
-                            Player tribe_people = level.getServer().getPlayerList().getPlayer(uuid);
-                            if (tribe_people == null) continue;
-                            tribe_people.displayClientMessage(Component.literal("§2" + player.getDisplayName().getString() + " has joined the tribe!"), true);
+                        //Add to Tribe
+                        if (!totemBlockEntity.players.contains(player.getUUID())) {
+                            totemBlockEntity.players.add(player.getUUID());
+                            totemBlockEntity.max_totem_wrath = totemBlockEntity.max_totem_wrath + Config.TOTEM_STORAGE.getAsInt();
+                            for (UUID uuid : totemBlockEntity.players) {
+                                Player tribe_people = level.getServer().getPlayerList().getPlayer(uuid);
+                                if (tribe_people == null) continue;
+                                tribe_people.displayClientMessage(Component.literal("§2" + player.getDisplayName().getString() + " has joined the tribe!"), false);
+                            }
+                        }
+
+                        //Store Wrath
+                        int player_wrath = player.getData(ModDataAttatchments.PLAYER_WRATH);
+                        if (totemBlockEntity.totem_wrath == totemBlockEntity.max_totem_wrath) {
+                            player.displayClientMessage(Component.literal("§cThe totem could not cleanse any of your Wrath! You should settle elsewhere!"), false);
+                        } else if (totemBlockEntity.totem_wrath + player_wrath > totemBlockEntity.max_totem_wrath) {
+                            int remainder = totemBlockEntity.totem_wrath + player_wrath - totemBlockEntity.max_totem_wrath;
+                            player.setData(ModDataAttatchments.PLAYER_WRATH, remainder);
+                            totemBlockEntity.totem_wrath = totemBlockEntity.max_totem_wrath;
+                            player.displayClientMessage(Component.literal("§cThe spirits of these lands are no longer want you here! The totem cleansed your Wrath partially! It is now full!"), false);
+                        } else {
+                            player.setData(ModDataAttatchments.PLAYER_WRATH, 0);
+                            totemBlockEntity.totem_wrath = totemBlockEntity.totem_wrath + player_wrath;
+                        }
+
+                        //Update
+                        totemBlockEntity.setChanged();
+                        level.setBlock(pos, state, 3);
+                    }
+                }
+                //Totem interact logic
+                //Shiny Rock
+                else if (stack.getItem().equals(ModItems.SHINY_ROCK.get())) {
+                    if (totemBlockEntity.totem_wrath < 60) {
+                        player.displayClientMessage(Component.literal("§cThe totem doesn't have enough Wrath for your shiny rock to release"), false);
+                        level.playSound(null, pos, SoundEvents.NOTE_BLOCK_DIDGERIDOO.value(), SoundSource.BLOCKS, 1f, 1f);
+                    }
+                    if (totemBlockEntity.totem_wrath >= 60) {
+                        totemBlockEntity.totem_wrath = totemBlockEntity.totem_wrath - 60;
+                        stack.shrink(1);
+                        player.displayClientMessage(Component.literal("§aYour shiny rock released some of the build up Wrath"), false);
+                        totemBlockEntity.setChanged();
+                        level.setBlock(pos, state, 3);
+                        level.playSound(null, pos, SoundEvents.ANVIL_PLACE, SoundSource.BLOCKS, 1f, 2f);
+                    }
+                }
+                //Offering
+                else if (stack.getItem().equals(ModItems.OFFERING.get())) {
+                    ResourceKey<Level> dimension = level.dimension();
+                    if (dimension == Level.OVERWORLD) {
+                        if (totemBlockEntity.totem_taint_overworld < 1) {
+                            player.displayClientMessage(Component.literal("§cThe totem doesn't have enough Taint in this dimension for your offering to cleanse"), false);
+                            level.playSound(null, pos, SoundEvents.NOTE_BLOCK_DIDGERIDOO.value(), SoundSource.BLOCKS, 1f, 1f);
+                        }
+                        if (totemBlockEntity.totem_taint_overworld >= 1) {
+                            totemBlockEntity.totem_taint_overworld = totemBlockEntity.totem_taint_overworld - 1;
+                            stack.shrink(1);
+                            player.displayClientMessage(Component.literal("§aYour offering cleansed some of the build up Taint of this dimension"), false);
+                            totemBlockEntity.setChanged();
+                            level.setBlock(pos, state, 3);
+                            level.playSound(null, pos, SoundEvents.GENERIC_BURN, SoundSource.BLOCKS, 1f, 1f);
                         }
                     }
-
-                    //Store Wrath
-                    int player_wrath = player.getData(ModDataAttatchments.PLAYER_WRATH);
-                    if (totemBlockEntity.totem_wrath == totemBlockEntity.max_totem_wrath) {
-                        player.displayClientMessage(Component.literal("§cThe totem could not cleanse any of your Wrath! You should settle elsewhere!"), true);
-                    } else if (totemBlockEntity.totem_wrath + player_wrath > totemBlockEntity.max_totem_wrath) {
-                        int remainder = totemBlockEntity.totem_wrath + player_wrath - totemBlockEntity.max_totem_wrath;
-                        player.setData(ModDataAttatchments.PLAYER_WRATH, remainder);
-                        totemBlockEntity.totem_wrath = totemBlockEntity.max_totem_wrath;
-                        player.displayClientMessage(Component.literal("§cThe spirits of these lands are no longer want you here! The totem cleansed your Wrath partially! It is now full!"), true);
-                    } else {
-                        player.setData(ModDataAttatchments.PLAYER_WRATH, 0);
-                        totemBlockEntity.totem_wrath = totemBlockEntity.totem_wrath + player_wrath;
+                    else if (dimension == Level.NETHER) {
+                        if (totemBlockEntity.totem_taint_nether < 1) {
+                            player.displayClientMessage(Component.literal("§cThe totem doesn't have enough Taint in this dimension for your offering to cleanse"), false);
+                            level.playSound(null, pos, SoundEvents.NOTE_BLOCK_DIDGERIDOO.value(), SoundSource.BLOCKS, 1f, 1f);
+                        }
+                        if (totemBlockEntity.totem_taint_nether >= 1) {
+                            totemBlockEntity.totem_taint_nether = totemBlockEntity.totem_taint_nether - 1;
+                            stack.shrink(1);
+                            player.displayClientMessage(Component.literal("§aYour offering cleansed some of the build up Taint of this dimension"), false);
+                            totemBlockEntity.setChanged();
+                            level.setBlock(pos, state, 3);
+                            level.playSound(null, pos, SoundEvents.GENERIC_BURN, SoundSource.BLOCKS, 1f, 1f);
+                        }
                     }
-
-                    //Update
-                    totemBlockEntity.setChanged();
-                    level.setBlock(pos, state, 3);
+                    else if (dimension == Level.END) {
+                        if (totemBlockEntity.totem_taint_end < 1) {
+                            player.displayClientMessage(Component.literal("§cThe totem doesn't have enough Taint in this dimension for your offering to cleanse"), false);
+                            level.playSound(null, pos, SoundEvents.NOTE_BLOCK_DIDGERIDOO.value(), SoundSource.BLOCKS, 1f, 1f);
+                        }
+                        if (totemBlockEntity.totem_taint_end >= 1) {
+                            totemBlockEntity.totem_taint_end = totemBlockEntity.totem_taint_end - 1;
+                            stack.shrink(1);
+                            player.displayClientMessage(Component.literal("§aYour offering cleansed some of the build up Taint of this dimension"), false);
+                            totemBlockEntity.setChanged();
+                            level.setBlock(pos, state, 3);
+                            level.playSound(null, pos, SoundEvents.GENERIC_BURN, SoundSource.BLOCKS, 1f, 1f);
+                        }
+                    }
+                    else {
+                        if (totemBlockEntity.totem_taint_other < 1) {
+                            player.displayClientMessage(Component.literal("§cThe totem doesn't have enough Taint in this dimension for your offering to cleanse"), false);
+                            level.playSound(null, pos, SoundEvents.NOTE_BLOCK_DIDGERIDOO.value(), SoundSource.BLOCKS, 1f, 1f);
+                        }
+                        if (totemBlockEntity.totem_taint_other >= 1) {
+                            totemBlockEntity.totem_taint_other = totemBlockEntity.totem_taint_other - 1;
+                            stack.shrink(1);
+                            player.displayClientMessage(Component.literal("§aYour offering cleansed some of the build up Taint of this dimension"), false);
+                            totemBlockEntity.setChanged();
+                            level.setBlock(pos, state, 3);
+                            level.playSound(null, pos, SoundEvents.GENERIC_BURN, SoundSource.BLOCKS, 1f, 1f);
+                        }
+                    }
                 }
-            } else if (!level.isClientSide()) {
-                //Upgrade logic here
-                NomadsTotem.LOGGER.info("HELLO FROM TOTEMBLOCK UPGRADE");
-
+                //Diamond
+                else if (stack.is(Items.DIAMOND)) {
+                    if (totemBlockEntity.totem_upgrade_diamond) {
+                        player.displayClientMessage(Component.literal("§cThe totem already has this upgrade"), false);
+                        level.playSound(null, pos, SoundEvents.NOTE_BLOCK_DIDGERIDOO.value(), SoundSource.BLOCKS, 1f, 1f);
+                    }
+                    if (!totemBlockEntity.totem_upgrade_diamond) {
+                        totemBlockEntity.totem_upgrade_diamond = true;
+                        stack.shrink(1);
+                        player.displayClientMessage(Component.literal("§6The totem has been upgraded with a Diamond"), false);
+                        totemBlockEntity.setChanged();
+                        level.setBlock(pos, state, 3);
+                        level.playSound(null, pos, SoundEvents.PLAYER_LEVELUP, SoundSource.BLOCKS, 1f, 2f);
+                    }
+                }
+                //Netherite Ingot
+                else if (stack.is(Items.NETHERITE_INGOT)) {
+                    if (totemBlockEntity.totem_upgrade_netherite) {
+                        player.displayClientMessage(Component.literal("§cThe totem already has this upgrade"), false);
+                        level.playSound(null, pos, SoundEvents.NOTE_BLOCK_DIDGERIDOO.value(), SoundSource.BLOCKS, 1f, 1f);
+                    }
+                    if (!totemBlockEntity.totem_upgrade_netherite) {
+                        totemBlockEntity.totem_upgrade_netherite = true;
+                        stack.shrink(1);
+                        player.displayClientMessage(Component.literal("§6The totem has been upgraded with a Netherite Ingot"), false);
+                        totemBlockEntity.setChanged();
+                        level.setBlock(pos, state, 3);
+                        level.playSound(null, pos, SoundEvents.SMITHING_TABLE_USE, SoundSource.BLOCKS, 1f, 1f);
+                    }
+                }
+                //Elytra
+                else if (stack.is(Items.ELYTRA)) {
+                    if (totemBlockEntity.totem_upgrade_elytra) {
+                        player.displayClientMessage(Component.literal("§cThe totem already has this upgrade"), false);
+                        level.playSound(null, pos, SoundEvents.NOTE_BLOCK_DIDGERIDOO.value(), SoundSource.BLOCKS, 1f, 1f);
+                    }
+                    if (!totemBlockEntity.totem_upgrade_elytra) {
+                        totemBlockEntity.totem_upgrade_elytra = true;
+                        stack.shrink(1);
+                        totemBlockEntity.setChanged();
+                        level.setBlock(pos, state, 3);
+                        player.displayClientMessage(Component.literal("§6The totem has been upgraded with an Elytra (WIP)"), false);
+                        level.playSound(null, pos, SoundEvents.WIND_CHARGE_BURST.value(), SoundSource.BLOCKS, 1f, 0.5f);
+                    }
+                }
             }
         }
         return ItemInteractionResult.SUCCESS;
@@ -169,11 +286,73 @@ public class TotemBlock extends BaseEntityBlock {
 
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
-        if (stack.get(ModDataComponents.SETTLES) == null) {
+        //Fresh Item Check
+        if (stack.get(ModDataComponents.SETTLES) == null || stack.get(ModDataComponents.SETTLES).isEmpty()) {
             tooltipComponents.add(Component.translatable("tooltip.nomadstotem.totem_block_empty"));
-        } else if (stack.get(ModDataComponents.SETTLES).isEmpty()) {
-            tooltipComponents.add(Component.translatable("tooltip.nomadstotem.totem_block_empty"));
-        } else {
+            super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
+            return;
+        }
+        //Stat Display
+        //Favour
+        double totem_favour = Math.floor(stack.get(ModDataComponents.TOTEM_FAVOUR).doubleValue());
+        String favourPortionString= "";
+        for (int i = 0; i < totem_favour; i++) {
+            favourPortionString = favourPortionString.concat("█");
+        }
+        tooltipComponents.add(Component.literal("§aFavour= " + favourPortionString));
+
+        //Wrath
+        double totem_wrath = stack.get(ModDataComponents.TOTEM_WRATH).doubleValue();
+        double max_totem_wrath = stack.get(ModDataComponents.MAX_TOTEM_WRATH).doubleValue();
+        double wrath_portion =  Math.floor(totem_wrath / max_totem_wrath * 10);
+        String wrathPortionString= "";
+        String nonWrathPortionString= "";
+        for (int i = 0; i < wrath_portion; i++) {
+            wrathPortionString = wrathPortionString.concat("█");
+        }
+        for (int i = 0; i < (10-wrath_portion); i++) {
+            nonWrathPortionString = nonWrathPortionString.concat("█");
+        }
+        tooltipComponents.add(Component.literal("§4Wrath= " + wrathPortionString + "§7" + nonWrathPortionString));
+
+        //Taint
+        ResourceKey<Level> dimension = context.level().dimension();
+        if (dimension == Level.OVERWORLD) {
+            double totem_taint = stack.get(ModDataComponents.TOTEM_TAINT_OVERWORLD).doubleValue();
+            String taintPortionString= "";
+            for (int i = 0; i < totem_taint; i++) {
+                taintPortionString = taintPortionString.concat("█");
+            }
+            tooltipComponents.add(Component.literal("§5Overworld Taint= " + taintPortionString));
+        }
+        else if (dimension == Level.NETHER) {
+            double totem_taint = stack.get(ModDataComponents.TOTEM_TAINT_NETHER).doubleValue();
+            String taintPortionString= "";
+            for (int i = 0; i < totem_taint; i++) {
+                taintPortionString = taintPortionString.concat("█");
+            }
+            tooltipComponents.add(Component.literal("§5Nether Taint= " + taintPortionString));
+        }
+        else if (dimension == Level.END) {
+            double totem_taint = stack.get(ModDataComponents.TOTEM_TAINT_END).doubleValue();
+            String taintPortionString= "";
+            for (int i = 0; i < totem_taint; i++) {
+                taintPortionString = taintPortionString.concat("█");
+            }
+            tooltipComponents.add(Component.literal("§5End Taint= " + taintPortionString));
+        }
+        else {
+            double totem_taint = stack.get(ModDataComponents.TOTEM_TAINT_OTHER).doubleValue();
+            String taintPortionString= "";
+            for (int i = 0; i < totem_taint; i++) {
+                taintPortionString = taintPortionString.concat("█");
+            }
+            tooltipComponents.add(Component.literal("§5kUnknown Taint= " + taintPortionString));
+        }
+
+
+
+        if(Screen.hasShiftDown()) {
             tooltipComponents.add(Component.literal("Settled Location: " ));
             for (GlobalPos globalPos : stack.get(ModDataComponents.SETTLES)) {
                 if (globalPos.dimension().equals(Level.OVERWORLD))
@@ -182,13 +361,11 @@ public class TotemBlock extends BaseEntityBlock {
                     tooltipComponents.add(Component.literal("§3Nether§r: " + globalPos.pos().getX() + " " + globalPos.pos().getY() + " " + globalPos.pos().getZ()));
                 else if (globalPos.dimension().equals(Level.END))
                     tooltipComponents.add(Component.literal("§5End§r: " + globalPos.pos().getX() + " " + globalPos.pos().getY() + " " + globalPos.pos().getZ()));
+                else
+                    tooltipComponents.add(Component.literal("§6§kUnknown§r: " + globalPos.pos().getX() + " " + globalPos.pos().getY() + " " + globalPos.pos().getZ()));
             }
-
-            if(Screen.hasShiftDown()) {
-                tooltipComponents.add(Component.translatable("tooltip.nomadstotem.totem.shift_down"));
-            } else {
-                tooltipComponents.add(Component.translatable("tooltip.nomadstotem.totem.shift_up"));
-            }
+        } else {
+            tooltipComponents.add(Component.translatable("tooltip.nomadstotem.totem.shift_up"));
         }
         super.appendHoverText(stack, context, tooltipComponents, tooltipFlag);
     }
@@ -232,6 +409,31 @@ public class TotemBlock extends BaseEntityBlock {
         double rewardableWrath = 0;
         if (!totemBlockEntity.players.isEmpty()) rewardableWrath = (double) totemBlockEntity.totem_wrath / totemBlockEntity.players.size();
         double favourGain = amplifier * (rewardableWrath/expectedTotemWrath) * (rewardableDistance/expectedRewardedDistance);
+        double taintGain = (rewardableWrath/expectedTotemWrath)/2;
+        double taintDrop = taintGain/10;
+
+        ResourceKey<Level> dimension = level.dimension();
+        if (dimension == Level.OVERWORLD) {
+            totemBlockEntity.totem_taint_overworld = totemBlockEntity.totem_taint_overworld + taintGain;
+            totemBlockEntity.totem_taint_nether = totemBlockEntity.totem_taint_nether - taintDrop;
+            totemBlockEntity.totem_taint_end = totemBlockEntity.totem_taint_end - taintDrop;
+            totemBlockEntity.totem_taint_other = totemBlockEntity.totem_taint_other - taintDrop;
+        } else if (dimension == Level.NETHER) {
+            totemBlockEntity.totem_taint_overworld = totemBlockEntity.totem_taint_overworld - taintDrop;
+            totemBlockEntity.totem_taint_nether = totemBlockEntity.totem_taint_nether + taintGain;
+            totemBlockEntity.totem_taint_end = totemBlockEntity.totem_taint_end - taintDrop;
+            totemBlockEntity.totem_taint_other = totemBlockEntity.totem_taint_other - taintDrop;
+        } else if (dimension == Level.END) {
+            totemBlockEntity.totem_taint_overworld = totemBlockEntity.totem_taint_overworld - taintDrop;
+            totemBlockEntity.totem_taint_nether = totemBlockEntity.totem_taint_nether - taintDrop;
+            totemBlockEntity.totem_taint_end = totemBlockEntity.totem_taint_end + taintGain;
+            totemBlockEntity.totem_taint_other = totemBlockEntity.totem_taint_other - taintDrop;
+        } else {
+            totemBlockEntity.totem_taint_overworld = totemBlockEntity.totem_taint_overworld - taintDrop;
+            totemBlockEntity.totem_taint_nether = totemBlockEntity.totem_taint_nether - taintDrop;
+            totemBlockEntity.totem_taint_end = totemBlockEntity.totem_taint_end - taintDrop;
+            totemBlockEntity.totem_taint_other = totemBlockEntity.totem_taint_other + taintGain;
+        }
 
         totemBlockEntity.totem_favour = totemBlockEntity.totem_favour + favourGain;
         totemBlockEntity.totem_wrath = 0;
@@ -485,7 +687,9 @@ public class TotemBlock extends BaseEntityBlock {
     }
 
     private static Holder<Structure> findStructure(ServerLevel level, BlockPos pos) {
-        if (!level.isLoaded(pos)) return null;
+        if (!level.isLoaded(pos)) {
+            return null;
+        }
         StructureManager manager = level.structureManager();
         Registry<Structure> registry = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
 

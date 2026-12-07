@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:diamond",
+    "minecraft:netherite_ingot",
+    "minecraft:elytra",
+    "nomadstotem:shiny_rock",
+    "nomadstotem:offering"
+  ]
+}
