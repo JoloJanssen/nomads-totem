@@ -8,6 +8,7 @@ import net.minecraft.world.level.storage.loot.LootTable;
 
 public class LootTables {
     public static final ResourceKey<LootTable> SETTLE_REWARD = create("rewards/settle_reward");
+    public static final ResourceKey<LootTable> TIPPED_ARROW_REWARD = create("rewards/tipped_arrow_reward");
 
     private static ResourceKey<LootTable> create(String path) {
         return ResourceKey.create(Registries.LOOT_TABLE,

@@ -24,7 +24,7 @@ public class ModBlocks {
 
     //Custom Blocks
     public static final DeferredBlock<Block> TOTEM = registerBlock("totem_block",
-            () -> new TotemBlock(BlockBehaviour.Properties.of().noOcclusion().strength(1f)));
+            () -> new TotemBlock(BlockBehaviour.Properties.of().noOcclusion().strength(1f).randomTicks()));
 
     private static <T extends Block> DeferredBlock<T> registerBlock(String name, Supplier<T> block) {
         DeferredBlock<T> toReturn = BLOCKS.register(name, block);

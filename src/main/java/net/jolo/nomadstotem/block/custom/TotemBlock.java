@@ -9,6 +9,7 @@ import net.jolo.nomadstotem.block.entity.TotemBlockEntity;
 import net.jolo.nomadstotem.data.ModDataAttatchments;
 import net.jolo.nomadstotem.data.ModDataComponents;
 import net.jolo.nomadstotem.util.LootTables;
+import net.minecraft.Util;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -22,8 +23,11 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.StructureTags;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -53,7 +57,6 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.common.Tags;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -67,6 +70,21 @@ public class TotemBlock extends BaseEntityBlock {
     private static final List<Item> UPGRADE_ITEMS =
             List.of(
                     Items.DIAMOND, Items.NETHERITE_INGOT, Items.DRAGON_EGG
+            );
+
+    private static final List<Item> SPECIAL_REWARDS =
+            List.of(
+                    Items.DIAMOND, Items.NETHERITE_SCRAP, Items.IRON_BLOCK, Items.COOKIE, Items.WITHER_SKELETON_SKULL,
+                    Items.GOLD_BLOCK, Items.ENCHANTED_GOLDEN_APPLE, Items.CAKE, Items.TOTEM_OF_UNDYING, Items.TRIAL_KEY,
+                    Items.OMINOUS_TRIAL_KEY, Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE
+            );
+    private static final List<EntityType<?>> ANIMALS =
+            List.of(
+                    EntityType.ARMADILLO, EntityType.BEE, EntityType.CAMEL, EntityType.CAT, EntityType.CHICKEN,
+                    EntityType.COW, EntityType.DONKEY, EntityType.FOX, EntityType.FROG, EntityType.GLOW_SQUID,
+                    EntityType.GOAT, EntityType.HORSE, EntityType.LLAMA, EntityType.PARROT, EntityType.PIG,
+                    EntityType.RABBIT, EntityType.SHEEP, EntityType.SQUID, EntityType.STRIDER,
+                    EntityType.TURTLE, EntityType.WANDERING_TRADER, EntityType.WOLF
             );
 
     public TotemBlock(Properties properties) {
@@ -179,8 +197,19 @@ public class TotemBlock extends BaseEntityBlock {
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
         if (level.isClientSide) return null;
-        // no ticker on the client
         return createTickerHelper(type, ModBlockEntities.TOTEM_BE.get(), TotemBlockEntity::serverTick);
+    }
+
+    @Override
+    protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        if (!level.isClientSide) {
+            int radius = 4;
+            if (level.getBlockEntity(pos) instanceof TotemBlockEntity totemBlockEntity) {
+                if (totemBlockEntity.totem_favour >= 10) radius = radius*2;
+            }
+            tickBoost(level, pos, radius, 1);
+        }
+        super.randomTick(state, level, pos, random);
     }
 
     //Run when new settle
@@ -209,16 +238,66 @@ public class TotemBlock extends BaseEntityBlock {
         totemBlockEntity.max_totem_wrath = 0;
 
         updateGlobalPos.add(newGlobalPos);
-        if (totemBlockEntity.totem_favour >= 0) {
+        if (totemBlockEntity.totem_favour >= 1) {
             for (int i = 0; i < totemBlockEntity.players.size(); i++) {
                 for (GlobalPos pos: updateGlobalPos) {
                     dropTravelReward(level, player, pos, newGlobalPos);
                 }
             }
         }
-        if (totemBlockEntity.totem_favour >= 0) {
+        //Fixed Loot item
+        if (totemBlockEntity.totem_favour >= 2) {
             for (int i = 0; i < totemBlockEntity.players.size(); i++) {
+                ItemStack itemStack = new ItemStack(Items.BUNDLE);
+                ItemEntity itemEntity = new ItemEntity(level, newGlobalPos.pos().getX() + 0.5, newGlobalPos.pos().getY() + 0.5, newGlobalPos.pos().getZ() + 0.5, itemStack);
+                itemEntity.setDefaultPickUpDelay();
+                level.addFreshEntity(itemEntity);
+            }
+        }
+        //Tipped Arrows
+        if (totemBlockEntity.totem_favour >= 4) {
+            ServerLevel serverLevel = (ServerLevel) level;
+            for (int i = 0; i < totemBlockEntity.players.size(); i++) {
+                ResourceKey<LootTable> key = LootTables.TIPPED_ARROW_REWARD;
+                LootParams params = new LootParams.Builder(serverLevel)
+                        .withParameter(LootContextParams.ORIGIN, player.position())
+                        .withParameter(LootContextParams.TOOL, new ItemStack(Items.FISHING_ROD))
+                        .withOptionalParameter(LootContextParams.THIS_ENTITY, player)
+                        .withLuck(player.getLuck())
+                        .create(LootContextParamSets.FISHING);
+                LootTable table = serverLevel.getServer().reloadableRegistries().getLootTable(key);
 
+                ObjectArrayList<ItemStack> items = table.getRandomItems(params);
+                Random rand1 = new Random();
+                ItemStack itemStack = items.get(rand1.nextInt(items.size()));
+
+                ItemEntity itemEntity = new ItemEntity(level, newGlobalPos.pos().getX() + 0.5, newGlobalPos.pos().getY() + 0.5, newGlobalPos.pos().getZ() + 0.5, itemStack);
+                itemEntity.setDefaultPickUpDelay();
+                level.addFreshEntity(itemEntity);
+            }
+        }
+        //Animal Spawn
+        if (totemBlockEntity.totem_favour >= 6) {
+            ServerLevel serverLevel = (ServerLevel) level;
+            for (int i = 0; i < Config.ANIMAL_REWARDS.getAsInt(); i++) {
+                EntityType<?> entityType = Util.getRandom(ANIMALS, level.random);
+                entityType.spawn(serverLevel, newGlobalPos.pos(), MobSpawnType.EVENT);
+            }
+        }
+        if (totemBlockEntity.totem_favour >= 12) {
+            ServerLevel serverLevel = (ServerLevel) level;
+            for (int i = 0; i < Config.ANIMAL_REWARDS.getAsInt(); i++) {
+                EntityType<?> entityType = Util.getRandom(ANIMALS, level.random);
+                entityType.spawn(serverLevel, newGlobalPos.pos(), MobSpawnType.EVENT);
+            }
+        }
+        //Special mob drops
+        if (totemBlockEntity.totem_favour >= 8) {
+            for (int i = 0; i < totemBlockEntity.players.size(); i++) {
+                ItemStack itemStack = new ItemStack(Util.getRandom(SPECIAL_REWARDS, level.random));
+                ItemEntity itemEntity = new ItemEntity(level, newGlobalPos.pos().getX() + 0.5, newGlobalPos.pos().getY() + 0.5, newGlobalPos.pos().getZ() + 0.5, itemStack);
+                itemEntity.setDefaultPickUpDelay();
+                level.addFreshEntity(itemEntity);
             }
         }
         totemBlockEntity.settles = List.copyOf(updateGlobalPos);
@@ -283,6 +362,8 @@ public class TotemBlock extends BaseEntityBlock {
             keys.add(BuiltInLootTables.JUNGLE_TEMPLE);
             keys.add(BuiltInLootTables.JUNGLE_TEMPLE_DISPENSER);
         }
+        //Pillager
+        if (biome.is(Tags.Biomes.IS_MOUNTAIN) || biome.is(Tags.Biomes.IS_MOUNTAIN_PEAK) || biome.is(Tags.Biomes.IS_MOUNTAIN_SLOPE)) keys.add(BuiltInLootTables.PILLAGER_OUTPOST);
         //IGLOO
         if (biome.is(Tags.Biomes.IS_SNOWY) || biome.is(Tags.Biomes.IS_SNOWY_PLAINS)) keys.add(BuiltInLootTables.IGLOO_CHEST);
         //Woodland Mansion
@@ -384,7 +465,6 @@ public class TotemBlock extends BaseEntityBlock {
         //Fishing Table
         Random rand = new Random();
         ResourceKey<LootTable> key = keys.get(rand.nextInt(keys.size()));
-        NomadsTotem.LOGGER.info(key.toString());
 
         LootTable table = serverLevel.getServer().reloadableRegistries().getLootTable(key);
 
@@ -404,8 +484,8 @@ public class TotemBlock extends BaseEntityBlock {
         level.addFreshEntity(itemEntity);
     }
 
-
     private static Holder<Structure> findStructure(ServerLevel level, BlockPos pos) {
+        if (!level.isLoaded(pos)) return null;
         StructureManager manager = level.structureManager();
         Registry<Structure> registry = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
 
@@ -416,5 +496,21 @@ public class TotemBlock extends BaseEntityBlock {
             }
         }
         return null;
+    }
+
+    private static void tickBoost(ServerLevel level, BlockPos center, int radius, float chance) {
+        for (BlockPos pos : BlockPos.betweenClosed(
+                center.offset(-radius, -radius, -radius),
+                center.offset(radius, radius, radius))) {
+
+            if (pos.equals(center)) continue;
+            if (level.random.nextFloat() > chance) continue;
+
+            BlockState state = level.getBlockState(pos);
+            if (!state.isRandomlyTicking()) continue;
+            if (state.getBlock() instanceof TotemBlock) continue;
+
+            state.randomTick(level, pos, level.random);
+        }
     }
 }

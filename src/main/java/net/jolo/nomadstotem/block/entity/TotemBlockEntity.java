@@ -1,7 +1,6 @@
 package net.jolo.nomadstotem.block.entity;
 
 import net.jolo.nomadstotem.NomadsTotem;
-import net.jolo.nomadstotem.block.custom.TotemBlock;
 import net.jolo.nomadstotem.data.ModDataComponents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -33,8 +32,8 @@ public class TotemBlockEntity extends BlockEntity {
     public int max_totem_wrath = 0;
     public double totem_favour = 0;
     public double totem_taint = 0;
-    private static final int INTERVAL = 40;
-    private static final int RADIUS = 8;
+    private static final int INTERVAL = 100;
+    private static final int BASE_RADIUS = 8;
 
     public TotemBlockEntity(BlockPos pos, BlockState blockState) {
         super(ModBlockEntities.TOTEM_BE.get(), pos, blockState);
@@ -43,11 +42,38 @@ public class TotemBlockEntity extends BlockEntity {
     public static void serverTick(Level level, BlockPos pos, BlockState state, TotemBlockEntity be) {
         // Stagger by position so multiple blocks don't all fire on the same tick
         if (Math.floorMod(level.getGameTime() + pos.hashCode(), INTERVAL) != 0) return;
-        NomadsTotem.LOGGER.info("Tick?");
-
-        AABB area = new AABB(pos).inflate(RADIUS);
-        for (Player player : level.getEntitiesOfClass(Player.class, area)) {
-            player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 100, 0, true, true));
+        double radius = BASE_RADIUS;
+        if (be.totem_favour >= 10) radius = radius*2;
+        if (be.totem_favour >= 3) {
+            AABB area = new AABB(pos).inflate(radius);
+            for (Player player : level.getEntitiesOfClass(Player.class, area)) {
+                player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 310, 0, true, true));
+            }
+        }
+        //Growing Aura on totem_favour >= 5 (see random ticking)
+        if (be.totem_favour >= 7) {
+            AABB area = new AABB(pos).inflate(radius);
+            for (Player player : level.getEntitiesOfClass(Player.class, area)) {
+                player.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, 310, 0, true, true));
+            }
+        }
+        if (be.totem_favour >= 9) {
+            AABB area = new AABB(pos).inflate(radius);
+            for (Player player : level.getEntitiesOfClass(Player.class, area)) {
+                player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 310, 0, true, true));
+            }
+        }
+        if (be.totem_favour >= 11) {
+            AABB area = new AABB(pos).inflate(radius);
+            for (Player player : level.getEntitiesOfClass(Player.class, area)) {
+                player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 310, 0, true, true));
+            }
+        }
+        if (be.totem_favour >= 13) {
+            AABB area = new AABB(pos).inflate(radius);
+            for (Player player : level.getEntitiesOfClass(Player.class, area)) {
+                player.addEffect(new MobEffectInstance(MobEffects.HEALTH_BOOST, 310, 1, true, true));
+            }
         }
     }
 
