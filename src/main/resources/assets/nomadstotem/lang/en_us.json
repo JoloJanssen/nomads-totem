@@ -4,5 +4,8 @@
   "block.nomadstotem.totem_block": "Totem",
   "tooltip.nomadstotem.totem_block_empty": "A fresh, new Totem",
   "tooltip.nomadstotem.totem.shift_up": "Hold shift for more details",
-  "tooltip.nomadstotem.totem.shift_down": "The details in question"
+  "tooltip.nomadstotem.totem.shift_down": "The details in question",
+
+  "item.nomadstotem.shiny_rock": "Shiny Rock",
+  "item.nomadstotem.offering": "Offering"
 }

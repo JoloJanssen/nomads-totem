@@ -15,7 +15,13 @@
                 "nomadstotem:totem_wrath",
                 "nomadstotem:max_totem_wrath",
                 "nomadstotem:totem_favour",
-                "nomadstotem:totem_taint",
+                "nomadstotem:totem_taint_overworld",
+                "nomadstotem:totem_taint_nether",
+                "nomadstotem:totem_taint_end",
+                "nomadstotem:totem_taint_other",
+                "nomadstotem:totem_upgrade_diamond",
+                "nomadstotem:totem_upgrade_netherite",
+                "nomadstotem:totem_upgrade_elytra",
                 "nomadstotem:players",
                 "nomadstotem:settles"
 
