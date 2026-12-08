@@ -6,6 +6,8 @@
   "tooltip.nomadstotem.totem.shift_up": "Hold shift for more details",
   "tooltip.nomadstotem.totem.shift_down": "The details in question",
 
+  "block.nomadstotem.departure_site_block": "Departure Site",
+
   "item.nomadstotem.shiny_rock": "Shiny Rock",
   "item.nomadstotem.offering": "Offering"
 }

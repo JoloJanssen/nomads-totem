@@ -2,6 +2,7 @@ package net.jolo.nomadstotem.block.entity;
 
 import net.jolo.nomadstotem.Config;
 import net.jolo.nomadstotem.NomadsTotem;
+import net.jolo.nomadstotem.data.ModDataAttatchments;
 import net.jolo.nomadstotem.data.ModDataComponents;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
@@ -107,10 +108,12 @@ public class TotemBlockEntity extends BlockEntity {
             radius = radius *2;
         }
 
+        //Favour Effects
         if (be.totem_favour >= 10) radius = radius*2;
         if (be.totem_favour >= 3) {
             AABB area = new AABB(pos).inflate(radius);
             for (Player player : level.getEntitiesOfClass(Player.class, area)) {
+                if (player.getData(ModDataAttatchments.PLAYER_WRATH) >= 20) continue;
                 player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 310, 0, true, true));
             }
         }
@@ -118,36 +121,42 @@ public class TotemBlockEntity extends BlockEntity {
         if (be.totem_favour >= 7) {
             AABB area = new AABB(pos).inflate(radius);
             for (Player player : level.getEntitiesOfClass(Player.class, area)) {
+                if (player.getData(ModDataAttatchments.PLAYER_WRATH) >= 20) continue;
                 player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 310, 0, true, true));
             }
         }
         if (be.totem_favour >= 9) {
             AABB area = new AABB(pos).inflate(radius);
             for (Player player : level.getEntitiesOfClass(Player.class, area)) {
+                if (player.getData(ModDataAttatchments.PLAYER_WRATH) >= 20) continue;
                 player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 310, 0, true, true));
             }
         }
         if (be.totem_favour >= 11) {
             AABB area = new AABB(pos).inflate(radius);
             for (Player player : level.getEntitiesOfClass(Player.class, area)) {
+                if (player.getData(ModDataAttatchments.PLAYER_WRATH) >= 20) continue;
                 player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 310, 0, true, true));
             }
         }
         if (be.totem_favour >= 13) {
             AABB area = new AABB(pos).inflate(radius);
             for (Player player : level.getEntitiesOfClass(Player.class, area)) {
+                if (player.getData(ModDataAttatchments.PLAYER_WRATH) >= 20) continue;
                 player.addEffect(new MobEffectInstance(MobEffects.HEALTH_BOOST, 310, 1, true, true));
             }
         }
         if (be.totem_upgrade_diamond) {
             AABB area = new AABB(pos).inflate(radius);
             for (Player player : level.getEntitiesOfClass(Player.class, area)) {
+                if (player.getData(ModDataAttatchments.PLAYER_WRATH) >= 20) continue;
                 player.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, 310, 1, true, true));
             }
         }
         if (be.totem_upgrade_netherite) {
             AABB area = new AABB(pos).inflate(radius);
             for (Player player : level.getEntitiesOfClass(Player.class, area)) {
+                if (player.getData(ModDataAttatchments.PLAYER_WRATH) >= 20) continue;
                 player.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 310, 0, true, true));
             }
         }

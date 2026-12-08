@@ -1,6 +1,7 @@
 package net.jolo.nomadstotem.block;
 
 import net.jolo.nomadstotem.NomadsTotem;
+import net.jolo.nomadstotem.block.custom.DepartureSiteBlock;
 import net.jolo.nomadstotem.block.custom.TotemBlock;
 import net.jolo.nomadstotem.item.ModItems;
 import net.minecraft.world.item.BlockItem;
@@ -25,6 +26,8 @@ public class ModBlocks {
     //Custom Blocks
     public static final DeferredBlock<Block> TOTEM = registerBlock("totem_block",
             () -> new TotemBlock(BlockBehaviour.Properties.of().noOcclusion().strength(1f).randomTicks()));
+    public static final DeferredBlock<Block> DEPARTURE_SITE = registerBlock("departure_site_block",
+            () -> new DepartureSiteBlock(BlockBehaviour.Properties.of().noOcclusion().strength(1f).requiresCorrectToolForDrops()));
 
     private static <T extends Block> DeferredBlock<T> registerBlock(String name, Supplier<T> block) {
         DeferredBlock<T> toReturn = BLOCKS.register(name, block);

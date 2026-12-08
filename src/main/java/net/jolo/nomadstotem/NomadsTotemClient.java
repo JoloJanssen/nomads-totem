@@ -25,7 +25,5 @@ public class NomadsTotemClient {
     @SubscribeEvent
     static void onClientSetup(FMLClientSetupEvent event) {
         // Some client setup code
-        NomadsTotem.LOGGER.info("HELLO FROM CLIENT SETUP");
-        NomadsTotem.LOGGER.info("MINECRAFT NAME >> {}", Minecraft.getInstance().getUser().getName());
     }
 }

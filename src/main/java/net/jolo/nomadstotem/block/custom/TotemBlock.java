@@ -3,14 +3,14 @@ package net.jolo.nomadstotem.block.custom;
 import com.mojang.serialization.MapCodec;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.jolo.nomadstotem.Config;
-import net.jolo.nomadstotem.NomadsTotem;
+import net.jolo.nomadstotem.block.ModBlocks;
 import net.jolo.nomadstotem.block.entity.ModBlockEntities;
 import net.jolo.nomadstotem.block.entity.TotemBlockEntity;
 import net.jolo.nomadstotem.data.ModDataAttatchments;
 import net.jolo.nomadstotem.data.ModDataComponents;
 import net.jolo.nomadstotem.item.ModItems;
 import net.jolo.nomadstotem.util.LootTables;
-import net.jolo.nomadstotem.util.ModTags;
+import net.jolo.nomadstotem.util.ItemTags;
 import net.minecraft.Util;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
@@ -50,6 +50,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BuiltinStructures;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
@@ -59,6 +60,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.common.Tags;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -67,7 +69,7 @@ import java.util.Random;
 import java.util.UUID;
 
 public class TotemBlock extends BaseEntityBlock {
-    public static final VoxelShape SHAPE = Block.box(2,0,2,14,13,14);
+    public static final VoxelShape SHAPE = Block.box(2,0,2,14,18,14);
     public static final MapCodec<TotemBlock> CODEC = simpleCodec(TotemBlock::new);
 
     private static final List<Item> SPECIAL_REWARDS =
@@ -116,7 +118,7 @@ public class TotemBlock extends BaseEntityBlock {
                                               Player player, InteractionHand hand, BlockHitResult hitResult) {
         if (!level.isClientSide()) {
             if (level.getBlockEntity(pos) instanceof TotemBlockEntity totemBlockEntity) {
-                if (!stack.is(ModTags.TOTEM_INTERACT_ITEMS)) {
+                if (!stack.is(ItemTags.TOTEM_INTERACT_ITEMS)) {
                     //Feedback effects
                     level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.BLOCKS, 1f, 1f);
                     if (!level.isClientSide()) {
@@ -282,6 +284,14 @@ public class TotemBlock extends BaseEntityBlock {
             }
         }
         return ItemInteractionResult.SUCCESS;
+    }
+
+    @Override
+    public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos,
+                                       Player player, boolean willHarvest, FluidState fluid) {
+
+        return level.setBlock(pos, ModBlocks.DEPARTURE_SITE.get().defaultBlockState(),
+                level.isClientSide ? 11 : 3);
     }
 
     @Override
@@ -496,10 +506,25 @@ public class TotemBlock extends BaseEntityBlock {
         //Special mob drops
         if (totemBlockEntity.totem_favour >= 8) {
             for (int i = 0; i < totemBlockEntity.players.size(); i++) {
-                ItemStack itemStack = new ItemStack(Util.getRandom(SPECIAL_REWARDS, level.random));
-                ItemEntity itemEntity = new ItemEntity(level, newGlobalPos.pos().getX() + 0.5, newGlobalPos.pos().getY() + 0.5, newGlobalPos.pos().getZ() + 0.5, itemStack);
-                itemEntity.setDefaultPickUpDelay();
-                level.addFreshEntity(itemEntity);
+                ServerLevel serverLevel = (ServerLevel) level;
+                ResourceKey<LootTable> key = LootTables.SPECIAL_REWARD;
+                LootParams params = new LootParams.Builder(serverLevel)
+                        .withParameter(LootContextParams.ORIGIN, player.position())
+                        .withParameter(LootContextParams.TOOL, new ItemStack(Items.FISHING_ROD))
+                        .withOptionalParameter(LootContextParams.THIS_ENTITY, player)
+                        .withLuck(player.getLuck())
+                        .create(LootContextParamSets.FISHING);
+                LootTable table = serverLevel.getServer().reloadableRegistries().getLootTable(key);
+
+                ObjectArrayList<ItemStack> items = table.getRandomItems(params);
+
+                if (!items.isEmpty()) {
+                    ItemStack reward = items.getFirst();
+                    ItemEntity itemEntity = new ItemEntity(level, newGlobalPos.pos().getX() + 0.5, newGlobalPos.pos().getY() + 0.5, newGlobalPos.pos().getZ() + 0.5, reward);
+                    itemEntity.setDefaultPickUpDelay();
+                    level.addFreshEntity(itemEntity);
+                    ItemHandlerHelper.giveItemToPlayer(player, reward);
+                }
             }
         }
         totemBlockEntity.settles = List.copyOf(updateGlobalPos);

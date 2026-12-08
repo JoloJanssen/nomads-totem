@@ -28,17 +28,17 @@ public class ModDataComponents {
             builder -> builder.persistent(Codec.DOUBLE));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Double>> TOTEM_TAINT_OVERWORLD = register("totem_taint_overworld",
             builder -> builder.persistent(Codec.DOUBLE));
-public static final DeferredHolder<DataComponentType<?>, DataComponentType<Double>> TOTEM_TAINT_NETHER = register("totem_taint_nether",
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Double>> TOTEM_TAINT_NETHER = register("totem_taint_nether",
             builder -> builder.persistent(Codec.DOUBLE));
-public static final DeferredHolder<DataComponentType<?>, DataComponentType<Double>> TOTEM_TAINT_END = register("totem_taint_end",
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Double>> TOTEM_TAINT_END = register("totem_taint_end",
             builder -> builder.persistent(Codec.DOUBLE));
-public static final DeferredHolder<DataComponentType<?>, DataComponentType<Double>> TOTEM_TAINT_OTHER = register("totem_taint_other",
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Double>> TOTEM_TAINT_OTHER = register("totem_taint_other",
             builder -> builder.persistent(Codec.DOUBLE));
-public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> TOTEM_UPGRADE_DIAMOND = register("totem_upgrade_diamond",
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> TOTEM_UPGRADE_DIAMOND = register("totem_upgrade_diamond",
             builder -> builder.persistent(Codec.BOOL));
-public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> TOTEM_UPGRADE_NETHERITE = register("totem_upgrade_netherite",
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> TOTEM_UPGRADE_NETHERITE = register("totem_upgrade_netherite",
             builder -> builder.persistent(Codec.BOOL));
-public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> TOTEM_UPGRADE_ELYTRA = register("totem_upgrade_elytra",
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> TOTEM_UPGRADE_ELYTRA = register("totem_upgrade_elytra",
             builder -> builder.persistent(Codec.BOOL));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<List<GlobalPos>>> SETTLES = register("settles",
             builder -> builder
@@ -52,6 +52,8 @@ public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boole
                     .networkSynchronized(UUIDUtil.STREAM_CODEC.apply(ByteBufCodecs.list()))
                     .cacheEncoding()
     );
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<GlobalPos>> TOTEM_LOCATION = register("totem_location",
+            builder -> builder.persistent(GlobalPos.CODEC));
 
     //Helper Methods
     private static <T>DeferredHolder<DataComponentType<?>,DataComponentType<T>> register(String name,

@@ -22,6 +22,7 @@ public class ModCreativeModeTabs {
                     .title(Component.translatable("creativetab.nomadstotem.nomad_items"))
                     .displayItems((itemDisplayParameters, output) -> {
                         output.accept(ModBlocks.TOTEM);
+                        output.accept(ModBlocks.DEPARTURE_SITE);
                         output.accept(ModItems.SHINY_ROCK);
                         output.accept(ModItems.OFFERING);
                     })

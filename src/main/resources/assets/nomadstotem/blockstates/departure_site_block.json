@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "nomadstotem:block/departure_site_block"
+    }
+  }
+}
