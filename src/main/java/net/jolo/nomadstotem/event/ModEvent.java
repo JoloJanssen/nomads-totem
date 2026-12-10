@@ -15,11 +15,13 @@ import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
@@ -53,6 +55,7 @@ public class ModEvent {
             int wrath = player.getData(ModDataAttatchments.PLAYER_WRATH);
             wrath ++;
             player.setData(ModDataAttatchments.PLAYER_WRATH, wrath);
+            player.awardRecipesByKey(List.of(ResourceLocation.fromNamespaceAndPath("nomadstotem", "totem_block")));
         }
 
         int player_wrath = player.getData(ModDataAttatchments.PLAYER_WRATH);
@@ -86,8 +89,15 @@ public class ModEvent {
         //Wither
         if (player_wrath >= 120) {
             player.addEffect(new MobEffectInstance(MobEffects.WITHER, 310, 1, true, true));
-            player.igniteForTicks(20);
+            player.igniteForTicks(100);
         }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerDeath(LivingDeathEvent event) {
+        if (event.getEntity().level().isClientSide()) return;
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        if (player.getData(ModDataAttatchments.PLAYER_WRATH) > 60 ) player.setData(ModDataAttatchments.PLAYER_WRATH, 60);
     }
 
     @SubscribeEvent
@@ -114,7 +124,7 @@ public class ModEvent {
                 mob.getX(), mob.getY(), mob.getZ(), SEARCH_RADIUS,
                 e -> e instanceof Player p
                         && !p.isSpectator() && !p.isCreative()
-                        && p.getData(ModDataAttatchments.PLAYER_WRATH) >= 60
+                        && p.getData(ModDataAttatchments.PLAYER_WRATH) >= 0
         ) != null;
 
         if (nearWrathfull) {
@@ -129,13 +139,14 @@ public class ModEvent {
         if (mob instanceof NeutralMob neutral
                 && mob.getType().is(MobTags.AGGRO_NEUTRALS)
                 && !(mob instanceof TamableAnimal pet && pet.isTame())
+                && !(mob instanceof IronGolem golem && golem.isPlayerCreated())
                 && mob.getTarget() == null) {
 
             Player victim = null;
             double bestSq = NEUTRAL_RADIUS * NEUTRAL_RADIUS;
             for (Player p : mob.level().players()) {
                 if (p.isSpectator() || p.isCreative()) continue;
-                if (p.getData(ModDataAttatchments.PLAYER_WRATH) < 60) continue;   // your check here
+                if (p.getData(ModDataAttatchments.PLAYER_WRATH) < 0) continue;   // your check here
                 double d = p.distanceToSqr(mob);
                 if (d < bestSq && mob.hasLineOfSight(p) && mob.canAttack(p)) {
                     bestSq = d;

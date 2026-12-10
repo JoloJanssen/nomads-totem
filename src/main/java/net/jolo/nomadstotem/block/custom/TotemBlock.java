@@ -21,6 +21,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BiomeTags;
@@ -69,7 +70,7 @@ import java.util.Random;
 import java.util.UUID;
 
 public class TotemBlock extends BaseEntityBlock {
-    public static final VoxelShape SHAPE = Block.box(2,0,2,14,18,14);
+    public static final VoxelShape SHAPE = Block.box(2,0,2,14,19,14);
     public static final MapCodec<TotemBlock> CODEC = simpleCodec(TotemBlock::new);
 
     private static final List<Item> SPECIAL_REWARDS =
@@ -117,48 +118,50 @@ public class TotemBlock extends BaseEntityBlock {
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                               Player player, InteractionHand hand, BlockHitResult hitResult) {
         if (!level.isClientSide()) {
+            if (!(player instanceof ServerPlayer serverPlayer)) return ItemInteractionResult.FAIL;
             if (level.getBlockEntity(pos) instanceof TotemBlockEntity totemBlockEntity) {
                 if (!stack.is(ItemTags.TOTEM_INTERACT_ITEMS)) {
                     //Feedback effects
                     level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.BLOCKS, 1f, 1f);
-                    if (!level.isClientSide()) {
-                        //New Settle?
-                        GlobalPos newGlobalPos = GlobalPos.of(level.dimension(), pos);
-                        List<GlobalPos> currentGlobalPos = new ArrayList<>(List.copyOf(totemBlockEntity.settles));
-                        if (!currentGlobalPos.contains(newGlobalPos)) {
-                            //Settling Code
-                            settle(level, totemBlockEntity, player, currentGlobalPos, newGlobalPos);
-                        }
-
-                        //Add to Tribe
-                        if (!totemBlockEntity.players.contains(player.getUUID())) {
-                            totemBlockEntity.players.add(player.getUUID());
-                            totemBlockEntity.max_totem_wrath = totemBlockEntity.max_totem_wrath + Config.TOTEM_STORAGE.getAsInt();
-                            for (UUID uuid : totemBlockEntity.players) {
-                                Player tribe_people = level.getServer().getPlayerList().getPlayer(uuid);
-                                if (tribe_people == null) continue;
-                                tribe_people.displayClientMessage(Component.literal("§2" + player.getDisplayName().getString() + " has joined the tribe!"), false);
-                            }
-                        }
-
-                        //Store Wrath
-                        int player_wrath = player.getData(ModDataAttatchments.PLAYER_WRATH);
-                        if (totemBlockEntity.totem_wrath == totemBlockEntity.max_totem_wrath) {
-                            player.displayClientMessage(Component.literal("§cThe totem could not cleanse any of your Wrath! You should settle elsewhere!"), false);
-                        } else if (totemBlockEntity.totem_wrath + player_wrath > totemBlockEntity.max_totem_wrath) {
-                            int remainder = totemBlockEntity.totem_wrath + player_wrath - totemBlockEntity.max_totem_wrath;
-                            player.setData(ModDataAttatchments.PLAYER_WRATH, remainder);
-                            totemBlockEntity.totem_wrath = totemBlockEntity.max_totem_wrath;
-                            player.displayClientMessage(Component.literal("§cThe spirits of these lands are no longer want you here! The totem cleansed your Wrath partially! It is now full!"), false);
-                        } else {
-                            player.setData(ModDataAttatchments.PLAYER_WRATH, 0);
-                            totemBlockEntity.totem_wrath = totemBlockEntity.totem_wrath + player_wrath;
-                        }
-
-                        //Update
-                        totemBlockEntity.setChanged();
-                        level.setBlock(pos, state, 3);
+                    //New Settle?
+                    GlobalPos newGlobalPos = GlobalPos.of(level.dimension(), pos);
+                    List<GlobalPos> currentGlobalPos = new ArrayList<>(List.copyOf(totemBlockEntity.settles));
+                    if (!currentGlobalPos.contains(newGlobalPos)) {
+                        //Settling Code
+                        settle(level, totemBlockEntity, player, currentGlobalPos, newGlobalPos);
                     }
+
+                    //Add to Tribe
+                    if (!totemBlockEntity.players.contains(player.getUUID())) {
+                        totemBlockEntity.players.add(player.getUUID());
+                        totemBlockEntity.max_totem_wrath = totemBlockEntity.max_totem_wrath + Config.TOTEM_STORAGE.getAsInt();
+                        for (UUID uuid : totemBlockEntity.players) {
+                            Player tribe_people = level.getServer().getPlayerList().getPlayer(uuid);
+                            if (tribe_people == null) continue;
+                            tribe_people.displayClientMessage(Component.literal("§2" + player.getDisplayName().getString() + " has joined the tribe!"), false);
+                        }
+                    }
+
+                    //Store Wrath
+                    int player_wrath = player.getData(ModDataAttatchments.PLAYER_WRATH);
+                    if (totemBlockEntity.totem_wrath == totemBlockEntity.max_totem_wrath) {
+                        player.displayClientMessage(Component.literal("§cThe totem could not cleanse any of your Wrath! You should settle elsewhere!"), false);
+                    } else if (totemBlockEntity.totem_wrath + player_wrath > totemBlockEntity.max_totem_wrath) {
+                        int remainder = totemBlockEntity.totem_wrath + player_wrath - totemBlockEntity.max_totem_wrath;
+                        player.setData(ModDataAttatchments.PLAYER_WRATH, remainder);
+                        totemBlockEntity.totem_wrath = totemBlockEntity.max_totem_wrath;
+                        player.displayClientMessage(Component.literal("§cThe spirits of these lands are no longer want you here! The totem cleansed your Wrath partially! It is now full!"), false);
+                    } else {
+                        player.setData(ModDataAttatchments.PLAYER_WRATH, 0);
+                        totemBlockEntity.totem_wrath = totemBlockEntity.totem_wrath + player_wrath;
+                    }
+
+                    //Set Spawn to totem
+                    serverPlayer.setRespawnPosition(level.dimension(), pos.above(), 0, true, true);
+                    //Update
+                    totemBlockEntity.setChanged();
+                    level.setBlock(pos, state, 3);
+
                 }
                 //Totem interact logic
                 //Shiny Rock
@@ -328,7 +331,7 @@ public class TotemBlock extends BaseEntityBlock {
         //Taint
         ResourceKey<Level> dimension = context.level().dimension();
         if (dimension == Level.OVERWORLD) {
-            double totem_taint = stack.get(ModDataComponents.TOTEM_TAINT_OVERWORLD).doubleValue();
+            double totem_taint = Math.floor(stack.get(ModDataComponents.TOTEM_TAINT_OVERWORLD).doubleValue());
             String taintPortionString= "";
             for (int i = 0; i < totem_taint; i++) {
                 taintPortionString = taintPortionString.concat("█");
@@ -336,7 +339,7 @@ public class TotemBlock extends BaseEntityBlock {
             tooltipComponents.add(Component.literal("§5Overworld Taint= " + taintPortionString));
         }
         else if (dimension == Level.NETHER) {
-            double totem_taint = stack.get(ModDataComponents.TOTEM_TAINT_NETHER).doubleValue();
+            double totem_taint = Math.floor(stack.get(ModDataComponents.TOTEM_TAINT_NETHER).doubleValue());
             String taintPortionString= "";
             for (int i = 0; i < totem_taint; i++) {
                 taintPortionString = taintPortionString.concat("█");
@@ -344,7 +347,7 @@ public class TotemBlock extends BaseEntityBlock {
             tooltipComponents.add(Component.literal("§5Nether Taint= " + taintPortionString));
         }
         else if (dimension == Level.END) {
-            double totem_taint = stack.get(ModDataComponents.TOTEM_TAINT_END).doubleValue();
+            double totem_taint = Math.floor(stack.get(ModDataComponents.TOTEM_TAINT_END).doubleValue());
             String taintPortionString= "";
             for (int i = 0; i < totem_taint; i++) {
                 taintPortionString = taintPortionString.concat("█");
@@ -352,12 +355,12 @@ public class TotemBlock extends BaseEntityBlock {
             tooltipComponents.add(Component.literal("§5End Taint= " + taintPortionString));
         }
         else {
-            double totem_taint = stack.get(ModDataComponents.TOTEM_TAINT_OTHER).doubleValue();
+            double totem_taint = Math.floor(stack.get(ModDataComponents.TOTEM_TAINT_OTHER).doubleValue());
             String taintPortionString= "";
             for (int i = 0; i < totem_taint; i++) {
                 taintPortionString = taintPortionString.concat("█");
             }
-            tooltipComponents.add(Component.literal("§5kUnknown Taint= " + taintPortionString));
+            tooltipComponents.add(Component.literal("§5kUnknown§r §5Taint= " + taintPortionString));
         }
 
 
@@ -411,6 +414,9 @@ public class TotemBlock extends BaseEntityBlock {
             if (distance < lowestDistance) lowestDistance = distance;
         }
         if (lowestDistance == 0) return;
+
+        //Setlle Is Valid Here
+
         lowestDistance = Math.sqrt(lowestDistance);
         double expectedRewardedDistance = (double) (Config.MAXIMUM_TRAVEL_DISTANCE_REWARD.getAsInt() - Config.MINIMUM_TRAVEL_DISTANCE_REWARD.getAsInt()) /2;
         double rewardableDistance = lowestDistance - Config.MINIMUM_TRAVEL_DISTANCE_REWARD.getAsInt();
@@ -444,12 +450,19 @@ public class TotemBlock extends BaseEntityBlock {
             totemBlockEntity.totem_taint_end = totemBlockEntity.totem_taint_end - taintDrop;
             totemBlockEntity.totem_taint_other = totemBlockEntity.totem_taint_other + taintGain;
         }
+        if (totemBlockEntity.totem_taint_overworld < 0) totemBlockEntity.totem_taint_overworld = 0;
+        if (totemBlockEntity.totem_taint_nether < 0) totemBlockEntity.totem_taint_nether = 0;
+        if (totemBlockEntity.totem_taint_end < 0 ) totemBlockEntity.totem_taint_end = 0;
+        if (totemBlockEntity.totem_taint_other < 0) totemBlockEntity.totem_taint_other = 0;
 
         totemBlockEntity.totem_favour = totemBlockEntity.totem_favour + favourGain;
         totemBlockEntity.totem_wrath = 0;
         totemBlockEntity.max_totem_wrath = 0;
 
+        //
+
         updateGlobalPos.add(newGlobalPos);
+        //Travel rewards
         if (totemBlockEntity.totem_favour >= 1) {
             for (int i = 0; i < totemBlockEntity.players.size(); i++) {
                 for (GlobalPos pos: updateGlobalPos) {

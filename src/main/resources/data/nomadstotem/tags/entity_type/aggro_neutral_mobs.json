@@ -2,6 +2,10 @@
   "replace": false,
   "values": [
     "minecraft:wolf",
-    "minecraft:polar_bear"
+    "minecraft:polar_bear",
+    "minecraft:bee",
+    "minecraft:enderman",
+    "minecraft:iron_golem",
+    "minecraft:zombified_piglin"
   ]
 }
