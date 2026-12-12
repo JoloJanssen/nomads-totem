@@ -4,6 +4,7 @@ import com.mojang.serialization.MapCodec;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.jolo.nomadstotem.Config;
 import net.jolo.nomadstotem.block.ModBlocks;
+import net.jolo.nomadstotem.block.entity.DepartureSiteBlockEntity;
 import net.jolo.nomadstotem.block.entity.ModBlockEntities;
 import net.jolo.nomadstotem.block.entity.TotemBlockEntity;
 import net.jolo.nomadstotem.data.ModDataAttatchments;
@@ -62,6 +63,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -115,8 +117,8 @@ public class TotemBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
-                                              Player player, InteractionHand hand, BlockHitResult hitResult) {
+    protected @NotNull ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+                                                       Player player, InteractionHand hand, BlockHitResult hitResult) {
         if (!level.isClientSide()) {
             if (!(player instanceof ServerPlayer serverPlayer)) return ItemInteractionResult.FAIL;
             if (level.getBlockEntity(pos) instanceof TotemBlockEntity totemBlockEntity) {
@@ -459,7 +461,16 @@ public class TotemBlock extends BaseEntityBlock {
         totemBlockEntity.totem_wrath = 0;
         totemBlockEntity.max_totem_wrath = 0;
 
-        //
+        //Departure site Logic here
+        for (GlobalPos pos: updateGlobalPos) {
+            if (player.getServer() == null) continue;
+            ServerLevel serverLevel = player.getServer().getLevel(pos.dimension());
+            if (serverLevel == null) continue;
+            if (serverLevel.getBlockEntity(pos.pos()) instanceof DepartureSiteBlockEntity departureSiteBlockEntity) {
+                departureSiteBlockEntity.totemLocation = newGlobalPos;
+                departureSiteBlockEntity.setChanged();
+            }
+        }
 
         updateGlobalPos.add(newGlobalPos);
         //Travel rewards
