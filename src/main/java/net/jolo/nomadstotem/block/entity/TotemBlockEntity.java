@@ -60,6 +60,14 @@ public class TotemBlockEntity extends BlockEntity {
             be.tickNightSkip(serverLevel);
         }
         double effectiveTotem_wrath = (double) be.totem_wrath / be.players.size();
+        double totem_taint;
+        if (level.dimension() == Level.OVERWORLD) totem_taint = be.totem_taint_overworld * 30;
+        else if (level.dimension() == Level.NETHER) totem_taint = be.totem_taint_nether * 30;
+        else if (level.dimension() == Level.END) totem_taint = be.totem_taint_end * 30;
+        else totem_taint = be.totem_taint_other * 30;
+
+        effectiveTotem_wrath = effectiveTotem_wrath + totem_taint;
+
         double radius = BASE_RADIUS;
         //No Sprinting
         if (effectiveTotem_wrath >= 120) {
