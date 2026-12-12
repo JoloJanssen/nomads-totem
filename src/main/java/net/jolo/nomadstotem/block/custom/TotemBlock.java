@@ -75,12 +75,6 @@ public class TotemBlock extends BaseEntityBlock {
     public static final VoxelShape SHAPE = Block.box(2,0,2,14,19,14);
     public static final MapCodec<TotemBlock> CODEC = simpleCodec(TotemBlock::new);
 
-    private static final List<Item> SPECIAL_REWARDS =
-            List.of(
-                    Items.DIAMOND, Items.NETHERITE_SCRAP, Items.IRON_BLOCK, Items.COOKIE, Items.WITHER_SKELETON_SKULL,
-                    Items.GOLD_BLOCK, Items.ENCHANTED_GOLDEN_APPLE, Items.CAKE, Items.TOTEM_OF_UNDYING, Items.TRIAL_KEY,
-                    Items.OMINOUS_TRIAL_KEY, Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE
-            );
     private static final List<EntityType<?>> ANIMALS =
             List.of(
                     EntityType.ARMADILLO, EntityType.BEE, EntityType.CAMEL, EntityType.CAT, EntityType.CHICKEN,
@@ -309,7 +303,7 @@ public class TotemBlock extends BaseEntityBlock {
         }
         //Stat Display
         //Favour
-        double totem_favour = Math.floor(stack.get(ModDataComponents.TOTEM_FAVOUR).doubleValue());
+        double totem_favour = Math.floor(stack.get(ModDataComponents.TOTEM_FAVOUR));
         String favourPortionString= "";
         for (int i = 0; i < totem_favour; i++) {
             favourPortionString = favourPortionString.concat("█");
@@ -317,8 +311,8 @@ public class TotemBlock extends BaseEntityBlock {
         tooltipComponents.add(Component.literal("§aFavour= " + favourPortionString));
 
         //Wrath
-        double totem_wrath = stack.get(ModDataComponents.TOTEM_WRATH).doubleValue();
-        double max_totem_wrath = stack.get(ModDataComponents.MAX_TOTEM_WRATH).doubleValue();
+        double totem_wrath = stack.get(ModDataComponents.TOTEM_WRATH);
+        double max_totem_wrath = stack.get(ModDataComponents.MAX_TOTEM_WRATH);
         double wrath_portion =  Math.floor(totem_wrath / max_totem_wrath * 10);
         String wrathPortionString= "";
         String nonWrathPortionString= "";
@@ -333,7 +327,7 @@ public class TotemBlock extends BaseEntityBlock {
         //Taint
         ResourceKey<Level> dimension = context.level().dimension();
         if (dimension == Level.OVERWORLD) {
-            double totem_taint = Math.floor(stack.get(ModDataComponents.TOTEM_TAINT_OVERWORLD).doubleValue());
+            double totem_taint = Math.floor(stack.get(ModDataComponents.TOTEM_TAINT_OVERWORLD));
             String taintPortionString= "";
             for (int i = 0; i < totem_taint; i++) {
                 taintPortionString = taintPortionString.concat("█");
@@ -341,7 +335,7 @@ public class TotemBlock extends BaseEntityBlock {
             tooltipComponents.add(Component.literal("§5Overworld Taint= " + taintPortionString));
         }
         else if (dimension == Level.NETHER) {
-            double totem_taint = Math.floor(stack.get(ModDataComponents.TOTEM_TAINT_NETHER).doubleValue());
+            double totem_taint = Math.floor(stack.get(ModDataComponents.TOTEM_TAINT_NETHER));
             String taintPortionString= "";
             for (int i = 0; i < totem_taint; i++) {
                 taintPortionString = taintPortionString.concat("█");
@@ -349,7 +343,7 @@ public class TotemBlock extends BaseEntityBlock {
             tooltipComponents.add(Component.literal("§5Nether Taint= " + taintPortionString));
         }
         else if (dimension == Level.END) {
-            double totem_taint = Math.floor(stack.get(ModDataComponents.TOTEM_TAINT_END).doubleValue());
+            double totem_taint = Math.floor(stack.get(ModDataComponents.TOTEM_TAINT_END));
             String taintPortionString= "";
             for (int i = 0; i < totem_taint; i++) {
                 taintPortionString = taintPortionString.concat("█");
@@ -357,7 +351,7 @@ public class TotemBlock extends BaseEntityBlock {
             tooltipComponents.add(Component.literal("§5End Taint= " + taintPortionString));
         }
         else {
-            double totem_taint = Math.floor(stack.get(ModDataComponents.TOTEM_TAINT_OTHER).doubleValue());
+            double totem_taint = Math.floor(stack.get(ModDataComponents.TOTEM_TAINT_OTHER));
             String taintPortionString= "";
             for (int i = 0; i < totem_taint; i++) {
                 taintPortionString = taintPortionString.concat("█");

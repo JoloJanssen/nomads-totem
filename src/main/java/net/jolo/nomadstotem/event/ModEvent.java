@@ -69,9 +69,9 @@ public class ModEvent {
             player.addEffect(new MobEffectInstance(effect, 200, 0));
         }
         //Max HP Nerf
+        AttributeInstance maxHp = player.getAttribute(Attributes.MAX_HEALTH);
+        if (maxHp == null) return;
         if (player_wrath >= 100) {
-            AttributeInstance maxHp = player.getAttribute(Attributes.MAX_HEALTH);
-            if (maxHp == null) return;
             double bonus = -4;
 
             AttributeModifier existing = maxHp.getModifier(HP_ID);
@@ -81,8 +81,6 @@ public class ModEvent {
             }
         }
         else {
-            AttributeInstance maxHp = player.getAttribute(Attributes.MAX_HEALTH);
-            if (maxHp == null) return;
             AttributeModifier existing = maxHp.getModifier(HP_ID);
             if (existing != null) maxHp.removeModifier(HP_ID);
         }

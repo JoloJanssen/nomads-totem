@@ -52,8 +52,6 @@ public class ModDataComponents {
                     .networkSynchronized(UUIDUtil.STREAM_CODEC.apply(ByteBufCodecs.list()))
                     .cacheEncoding()
     );
-    public static final DeferredHolder<DataComponentType<?>, DataComponentType<GlobalPos>> TOTEM_LOCATION = register("totem_location",
-            builder -> builder.persistent(GlobalPos.CODEC));
 
     //Helper Methods
     private static <T>DeferredHolder<DataComponentType<?>,DataComponentType<T>> register(String name,

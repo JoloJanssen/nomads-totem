@@ -1,10 +1,8 @@
 package net.jolo.nomadstotem.block.entity;
 
-import net.jolo.nomadstotem.Config;
 import net.jolo.nomadstotem.NomadsTotem;
 import net.jolo.nomadstotem.data.ModDataAttatchments;
 import net.jolo.nomadstotem.data.ModDataComponents;
-import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.HolderLookup;
@@ -76,10 +74,7 @@ public class TotemBlockEntity extends BlockEntity {
         // Stagger by position so multiple blocks don't all fire on the same tick
         if (Math.floorMod(level.getGameTime() + pos.hashCode(), INTERVAL) != 0) return;
         if (be.players.isEmpty()) return;
-        //Nothing (free-pass)
-        if (effectiveTotem_wrath >= 60) {
-            //Inconvenience
-        }
+        //Wrath >= 60 == Nothing (free-pass)
         //Vex Spawn (2x)
         if (effectiveTotem_wrath >= 240) {
             ServerLevel serverLevel = (ServerLevel) level;
@@ -235,10 +230,8 @@ public class TotemBlockEntity extends BlockEntity {
         this.totem_upgrade_elytra = input.getOrDefault(ModDataComponents.TOTEM_UPGRADE_ELYTRA.get(),false);
         this.settles = input.getOrDefault(ModDataComponents.SETTLES.get(), settles);
         List<UUID> stored = input.getOrDefault(ModDataComponents.PLAYERS.get(), players);
-        if (stored != null) {
-            this.players.clear();
-            this.players.addAll(stored);
-        }
+        this.players.clear();
+        this.players.addAll(stored);
     }
 
     //Data from blockstate to itemstack
