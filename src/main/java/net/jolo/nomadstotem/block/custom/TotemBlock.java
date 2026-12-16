@@ -391,9 +391,10 @@ public class TotemBlock extends BaseEntityBlock {
         if (!level.isClientSide) {
             int radius = 4;
             if (level.getBlockEntity(pos) instanceof TotemBlockEntity totemBlockEntity) {
+                if (totemBlockEntity.totem_favour < 3) return;
                 if (totemBlockEntity.totem_favour >= 10) radius = radius*2;
+                tickBoost(level, pos, radius, 1);
             }
-            tickBoost(level, pos, radius, 1);
         }
         super.randomTick(state, level, pos, random);
     }

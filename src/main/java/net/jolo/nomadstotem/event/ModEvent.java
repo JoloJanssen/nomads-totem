@@ -51,7 +51,7 @@ public class ModEvent {
         if (player.gameMode.isCreative()) return;
 
         //Ran every INTERVAL ticks (1/24 default, 0.04167f) Add Wrath
-        if (player.getRandom().nextDouble() < 0.5) {
+        if (player.getRandom().nextDouble() < 0.04167f) {
             int wrath = player.getData(ModDataAttatchments.PLAYER_WRATH);
             wrath ++;
             player.setData(ModDataAttatchments.PLAYER_WRATH, wrath);
@@ -122,7 +122,7 @@ public class ModEvent {
                 mob.getX(), mob.getY(), mob.getZ(), SEARCH_RADIUS,
                 e -> e instanceof Player p
                         && !p.isSpectator() && !p.isCreative()
-                        && p.getData(ModDataAttatchments.PLAYER_WRATH) >= 0
+                        && p.getData(ModDataAttatchments.PLAYER_WRATH) >= 60
         ) != null;
 
         if (nearWrathfull) {
@@ -144,7 +144,7 @@ public class ModEvent {
             double bestSq = NEUTRAL_RADIUS * NEUTRAL_RADIUS;
             for (Player p : mob.level().players()) {
                 if (p.isSpectator() || p.isCreative()) continue;
-                if (p.getData(ModDataAttatchments.PLAYER_WRATH) < 0) continue;   // your check here
+                if (p.getData(ModDataAttatchments.PLAYER_WRATH) < 60) continue;   // your check here
                 double d = p.distanceToSqr(mob);
                 if (d < bestSq && mob.hasLineOfSight(p) && mob.canAttack(p)) {
                     bestSq = d;
