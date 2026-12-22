@@ -26,8 +26,8 @@ public class Config {
             .comment("The maximum wrath a totem can store. Increasing this allows for more time to stay in 1 place.")
             .defineInRange("max_totem_wrath", 360, 1, Integer.MAX_VALUE);
     public static final ModConfigSpec.IntValue ANIMAL_REWARDS = BUILDER
-            .translation("Maximum Totem Wrath")
-            .comment("The maximum wrath a totem can store. Increasing this allows for more time to stay in 1 place.")
+            .translation("Animal Rewards")
+            .comment("The amount of animals players should be rewarded with at the appropriate Favour.")
             .defineInRange("animal_rewards", 3, 1, 32);
 
     static final ModConfigSpec SPEC = BUILDER.build();
